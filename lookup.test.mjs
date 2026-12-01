@@ -44,3 +44,30 @@ test("invalid mint and incomplete or invalid date are rejected before network ac
   await assert.rejects(lookupSpike({...input, time:"2026-02-31T12:00"}, undefined, offline), /valid UTC/);
   await assert.rejects(lookupSpike({...input, time:"2099-01-01T12:01"}, undefined, offline), /completed UTC/);
 });
+
+test("the pasted chart stays in the sample even when it is absent from the current catalog", async () => {
+  const anchor = catalog.data[2];
+  const address = anchor.attributes.address;
+  const fixture = recordedRequest();
+  const request = async url => {
+    if (url.endsWith("/pools/" + address)) return {data: anchor};
+    if (url.includes("/tokens/")) return {data: catalog.data.slice(0, 2)};
+    return fixture(url);
+  };
+  const mint = "https://dexscreener.com/solana/" + address.toLowerCase() + "?ref=demo";
+  const resolve = async slug => { assert.equal(slug, address.toLowerCase()); return {chainId:"solana", pairAddress:address}; };
+  const result = await lookupSpike({...input, mint}, undefined, request, undefined, resolve);
+  assert.equal(result.chartPool, address);
+  assert.equal(result.mint, input.mint);
+  assert.equal(result.pools[0].address, address);
+  assert.equal(result.pools.length, 3);
+  await assert.rejects(lookupSpike({...input, mint}, undefined, request, undefined, async () => ({chainId:"base", pairAddress:address})), /identify/);
+});
+test("a missing chart candle cannot be replaced with a verdict about unrelated pools", async () => {
+  const anchor = catalog.data[1];
+  const address = anchor.attributes.address;
+  const request = recordedRequest([address]);
+  const mint = "https://www.geckoterminal.com/solana/pools/" + address;
+  await assert.rejects(lookupSpike({...input,mint}, undefined, url => url.endsWith("/pools/" + address) ? {data:anchor} : request(url)), /chart pool had no comparable/);
+  await assert.rejects(lookupSpike({...input,mint:mint.replace(".com/",".com.example.org/")}, undefined, () => assert.fail()), /mint address/);
+});

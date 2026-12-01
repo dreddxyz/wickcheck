@@ -5,7 +5,13 @@
 [![WINSTON: one of three sampled pools crossed five percent](media/winston.png)](data/provenance.md#winston--one-of-three-pools)
 [![USELESS: all three sampled pools crossed five percent](media/useless.png)](data/provenance.md#useless--three-of-three-pools)
 
-WickCheck lets a reader check whether a Solana token’s price spike appeared in one sampled liquidity pool or several. Open **index.html** directly in a modern browser. The two recorded cases, chart, source table, and PNG export work offline.
+WickCheck helps an editor check a claim about a Solana price move before publishing it. Paste the DEX Screener or GeckoTerminal chart you saw and a UTC time. Compare that chart’s base token in the original pool and up to two peers. The report shows where the wick touched your level and how many pools still met it at close.
+
+### Try the same candle two ways
+
+On November 30 at 20:32 UTC, WINSTON touched **+5% in one of three pools** and closed above that level in **zero**. In the very same minute, **three of three** closed at least 5% below their previous close. Open the two preserved views or recheck the original PumpSwap chart with live CoinGecko data. [Upward wick](https://dreddxyz.github.io/wickcheck/#isolated) · [Downward wick](https://dreddxyz.github.io/wickcheck/#isolated?side=down) · [Check the original chart](https://dreddxyz.github.io/wickcheck/#lookup?mint=https%3A%2F%2Fdexscreener.com%2Fsolana%2Faso1pdfe7jqwlt2vdt4ry1qwubitduqhwrwtsd2vv2ps&time=2026-11-30T20%3A32&minutes=1)
+
+Set a threshold of 1%, 3%, 5% or 10% in either direction. A replay link preserves the rule and candle. Opening a live link rechecks the provider; its peer list can change. Download the CSV to keep the exact sample, price observations, capture time and source URLs used in a finding. The two recorded cases, chart and exports also work offline when opening `index.html`.
 
 ## Use the replay
 
@@ -15,7 +21,7 @@ For local development, run `node serve.mjs` and open [WickCheck on localhost](ht
 
 With Node.js 20.12+ the server reads the project’s optional, git-ignored `.env` on each search. Copy `.env.example` to `.env` and set `COINGECKO_PRO_API_KEY` for Analyst or `COINGECKO_DEMO_API_KEY` for Demo. Shell environment values take precedence for the same key. The server sends the key in an HTTP header to the matching CoinGecko host. Opening the HTML directly uses the public GeckoTerminal API.
 
-To check your own move, enter a Solana token mint, a UTC date and time, and a 1-, 5-, or 15-minute interval. Times snap down to the containing UTC candle. WickCheck checks up to three pools in the provider’s current ranking that already existed during the baseline. This sample can differ from the top pools at the historical time. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools are required to show a verdict.
+To check your own move, enter a Solana token mint or supported Solana pool chart URL, a UTC date and time, and a 1-, 5-, or 15-minute interval. Times snap down to the containing UTC candle. For a mint, WickCheck takes up to three pools from the provider’s current ranking. For a chart URL, it pins that pool and uses the next eligible peers. DEX Screener’s public pair endpoint resolves its lowercase chart links to case-sensitive Solana addresses. CoinGecko supplies the pool’s base mint and its candles. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools, including the pasted chart when supplied, are required.
 
 Select a case to see its event verdict. Drag the interval slider, use the arrow keys while the slider is focused, or click the plot to inspect a candle. The evidence table follows that selection. **Jump to spike** restores the event candle. The PNG and copy buttons always export the event finding, and the text export includes the exact API URLs.
 
@@ -23,7 +29,7 @@ Select a case to see its event verdict. Drag the interval slider, use the arrow 
 
 Run `node build.mjs` with Node.js 20 or later from this directory. No packages, API key, or network access are required. The build compares every plotted OHLCV row with the saved provider response, verifies mint orientation and adjacent baseline and event bars with positive volume, and checks that the two case labels follow the stated threshold. It then generates a self-contained `index.html`. Keep the sibling `data/` folder to use the saved-response links.
 
-For each pool, the reference is the **close of the candle immediately preceding the event**. The displayed change is `100 × (interval high / reference close − 1)`. The reference stays fixed when scrubbing. A pool counts if its event candle is at least 5% above that close. The chart leaves gaps where no positive-volume candle was captured. A candle’s volume covers the full interval and gives no trade size at the high.
+For each pool, the reference is the **close of the candle immediately preceding the event**. The signed change is `100 × (price − reference close) / reference close`. An upward check uses the high, a downward check uses the low, and both compare the close separately with the same threshold. The reference stays fixed when scrubbing. The chart leaves gaps where no positive-volume candle was captured. Each pool has one vote. Candle volume covers the full interval and gives no trade size at the extreme.
 
 ## How CoinGecko data is used
 

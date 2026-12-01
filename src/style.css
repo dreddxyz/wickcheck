@@ -14,6 +14,8 @@ button, summary { cursor: pointer }
 :focus-visible { outline: 3px dashed var(--violet); outline-offset: 4px }
 [hidden] { display: none !important }
 .mast { overflow: hidden; color: var(--acid) }
+.pitch { margin:8px 0 20px; font-size:clamp(17px,2.1vw,26px); max-width:66ch; color:var(--paper) }
+#chart-help { color:var(--muted); font-size:14px }
 .mast h1 { width: max-content; margin: 0; font: 1000 clamp(58px,17vw,224px)/1 var(--heavy); letter-spacing: -.08em; transform-origin: left center; transform: scaleX(var(--fit,1)); background: var(--grain) var(--acid); background-clip: text; color: transparent }
 .case-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,7vw,100px); margin: 15px 0 0 }
 .case-switch button { background: var(--grain) var(--violet); color: var(--ink); border: 0; text-align: left; padding: clamp(12px,2.1vw,30px) clamp(12px,2.7vw,40px); position: relative }

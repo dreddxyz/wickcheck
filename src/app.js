@@ -18,7 +18,7 @@ function poolLabel(pool) {
   const label = el("span", "", "pool-name");
   const mark = el("span", "", "swatch");
   mark.style.setProperty("--pool-color", pool.color);
-  label.append(mark, pool.name);
+  label.append(mark, pool.name + (current.chartPool === pool.address ? " (your chart)" : ""));
   return label;
 }
 let current, pools, times, selected, report;
@@ -45,10 +45,11 @@ function openCase() {
     byId("lookup-mint").value = params.get("mint") ?? "";
     byId("lookup-time").value = params.get("time") ?? "";
     byId("lookup-minutes").value = params.get("minutes") ?? "";
-    runLookup();
+    runLookup(true);
     return;
   }
   renderCase(cases.find(c => c.id === id) || cases[0]);
+  if (id) byId("replay").scrollIntoView({block:"start"});
 }
 function renderCase(example, inspectTime = example.event) {
   current = example;
@@ -64,7 +65,7 @@ function renderCase(example, inspectTime = example.event) {
   const end = Math.min(current.event + 4 * current.interval, Math.max(...pools.flatMap(p => [...p.bars.keys()])));
   times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
   selected = times.indexOf(inspectTime);
-  byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event);
+  byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event) + (current.chartPool ? "  /  chart base token" : "");
   byId("verdict").textContent = (report.touched === 1 ? "One pool" : report.touched + " pools") + " touched " + report.label + ".";
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
@@ -75,6 +76,12 @@ function renderCase(example, inspectTime = example.event) {
   byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
     " relative to its previous close. The other sampled " + (ranked.length === 2 ? "pool reached " : "pools reached ") +
     ranked.slice(1).map(r => pct(r.change)).join(" and ") + ".";
+  if (current.chartPool) {
+    const own = report.rows.find(r => r.address === current.chartPool);
+    const peers = report.rows.filter(r => r.address !== current.chartPool);
+    byId("interpretation").textContent = "Your chart pool reached " + pct(own.change) + " and closed at " + pct(own.closeChange) +
+      ". " + peers.filter(r => r.touched).length + " of " + peers.length + " comparable peer pools reached " + report.label + ".";
+  }
   if (current.skipped?.length) byId("interpretation").textContent += " Excluded for missing traded candles: " + current.skipped.join(", ") + ".";
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("extreme-title").textContent = "Interval " + extreme;
@@ -162,7 +169,7 @@ byId("lookup-form").addEventListener("submit", e => {
   e.preventDefault();
   runLookup();
 });
-async function runLookup() {
+async function runLookup(followLink = false) {
   pendingLookup?.abort();
   const controller = new AbortController();
   pendingLookup = controller;
@@ -191,6 +198,7 @@ async function runLookup() {
     renderCase(result);
     history.replaceState(null, "", replayHash(result, report));
     status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
+    if (followLink) status.scrollIntoView({block:"start"});
   } catch (error) {
     if (controller.signal.aborted) return;
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;

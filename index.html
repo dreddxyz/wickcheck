@@ -21,6 +21,8 @@ button, summary { cursor: pointer }
 :focus-visible { outline: 3px dashed var(--violet); outline-offset: 4px }
 [hidden] { display: none !important }
 .mast { overflow: hidden; color: var(--acid) }
+.pitch { margin:8px 0 20px; font-size:clamp(17px,2.1vw,26px); max-width:66ch; color:var(--paper) }
+#chart-help { color:var(--muted); font-size:14px }
 .mast h1 { width: max-content; margin: 0; font: 1000 clamp(58px,17vw,224px)/1 var(--heavy); letter-spacing: -.08em; transform-origin: left center; transform: scaleX(var(--fit,1)); background: var(--grain) var(--acid); background-clip: text; color: transparent }
 .case-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,7vw,100px); margin: 15px 0 0 }
 .case-switch button { background: var(--grain) var(--violet); color: var(--ink); border: 0; text-align: left; padding: clamp(12px,2.1vw,30px) clamp(12px,2.7vw,40px); position: relative }
@@ -79,7 +81,7 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
 </head>
 <body>
   <main>
-    <header class="mast"><h1>WickCheck</h1></header>
+    <header class="mast"><h1>WickCheck</h1><p class="pitch">One pool or the whole move? Check where a Solana wick appeared and whether it held at close.</p></header>
     <div class="case-switch" role="group" aria-label="Recorded examples">
       <button data-case="isolated" aria-pressed="true"><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button data-case="shared" aria-pressed="false"><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
@@ -87,11 +89,12 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
     <p class="caption">Compare two recorded +5% spikes, or investigate your own.</p>
     <h2 class="lookup-title">Check your own spike</h2>
     <form id="lookup-form">
-      <label>Solana token mint<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" placeholder="Paste token address"></label>
+      <label>Solana mint or pool chart URL<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" aria-describedby="chart-help" placeholder="Token mint, DEX Screener or GeckoTerminal link"></label>
       <label>Date and time (UTC)<input id="lookup-time" type="datetime-local" required></label>
       <label>Candle interval<select id="lookup-minutes"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option></select></label>
       <button type="submit">Check spike</button>
     </form>
+    <p id="chart-help">A chart link compares that pool’s base token against up to two other pools. <a id="chart-example" href="#lookup?mint=https%3A%2F%2Fdexscreener.com%2Fsolana%2Faso1pdfe7jqwlt2vdt4ry1qwubitduqhwrwtsd2vv2ps&amp;time=2026-11-30T20%3A32&amp;minutes=1">Try the WINSTON chart</a></p>
     <p id="lookup-status" role="status"></p>
     <div id="replay">
     <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
@@ -127,7 +130,20 @@ async function getJSON(url, signal) {
 
 export function lookupWindow({ mint, time, minutes }) {
   mint = mint.trim();
-  if (!isAddress(mint)) throw new Error("Enter a Solana token mint address (32 bytes in base58).");
+  let chartPool, dexSlug;
+  if (!isAddress(mint)) {
+    let url;
+    try { url = new URL(mint); } catch { /* Handled by the input error below. */ }
+    if (url?.protocol === "https:" && !url.username && !url.password && !url.port) {
+      const path = url.pathname.replace(/\/$/, "");
+      if (["dexscreener.com", "www.dexscreener.com"].includes(url.hostname))
+        dexSlug = /^\/solana\/([1-9A-Za-z]{32,44})$/.exec(path)?.[1]?.toLowerCase();
+      if (["geckoterminal.com", "www.geckoterminal.com"].includes(url.hostname))
+        chartPool = /^\/solana\/pools\/([^/]+)$/.exec(path)?.[1];
+    }
+    if (!dexSlug && !isAddress(chartPool || "")) throw new Error("Enter a Solana token mint address or a Solana pool chart URL from DEX Screener or GeckoTerminal.");
+    mint = "";
+  }
   if (![1, 5, 15].includes(minutes)) throw new Error("Choose a supported candle interval.");
   const ms = Date.parse(time + ":00Z");
   if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,16) !== time)
@@ -137,14 +153,40 @@ export function lookupWindow({ mint, time, minutes }) {
   const baseline = event - interval;
   const now = Math.floor(Date.now() / 1000);
   if (event + interval > now) throw new Error("Select a completed UTC candle. This interval has not closed yet.");
-  return { mint, minutes, event, baseline, interval, now };
+  return { mint, chartPool, dexSlug, minutes, event, baseline, interval, now };
 }
 
-export async function lookupSpike(input, signal, request = getJSON, base = api) {
-  const { mint, minutes, event, baseline, interval, now } = lookupWindow(input);
+async function publicPair(slug, signal) {
+  const response = await fetch("https://api.dexscreener.com/latest/dex/pairs/solana/" + slug, {
+    redirect: "manual", signal: AbortSignal.any([signal, AbortSignal.timeout(8000)].filter(Boolean))
+  });
+  if (!response.ok) throw new Error("DEX Screener could not resolve the link. Try the mint or a GeckoTerminal pool link.");
+  return (await response.json()).pair;
+}
+
+export async function lookupSpike(input, signal, request = getJSON, base = api, resolvePair = publicPair) {
+  const window = lookupWindow(input);
+  const { minutes, event, baseline, interval, now, dexSlug } = window;
+  let { mint, chartPool } = window;
+  if (dexSlug) {
+    const pair = await resolvePair(dexSlug, signal);
+    if (pair?.chainId !== "solana" || !isAddress(pair.pairAddress || "") || pair.pairAddress.toLowerCase() !== dexSlug)
+      throw new Error("DEX Screener could not identify this Solana pool. Try the token mint instead.");
+    chartPool = pair.pairAddress;
+  }
+  const listed = new Map();
+  if (chartPool) {
+    const { data: pool } = await request(base + "/pools/" + chartPool, signal);
+    const tokenId = pool?.relationships?.base_token?.data?.id || "";
+    if (pool?.attributes?.address !== chartPool || !tokenId.startsWith("solana_") || !isAddress(tokenId.slice(7)))
+      throw new Error("CoinGecko could not verify the base token for this chart pool.");
+    if (Date.parse(pool.attributes.pool_created_at) >= event * 1000)
+      throw new Error("The chart pool did not exist before the event candle.");
+    mint = tokenId.slice(7);
+    listed.set(chartPool, pool);
+  }
   const catalog = await request(base + "/tokens/" + mint + "/pools?include=dex", signal);
   if (!Array.isArray(catalog.data)) throw new Error("The pool catalog could not be read.");
-  const listed = new Map();
   for (const p of catalog.data) {
     const address = p.attributes?.address;
     const sides = [p.relationships?.base_token?.data?.id, p.relationships?.quote_token?.data?.id];
@@ -170,6 +212,7 @@ export async function lookupSpike(input, signal, request = getJSON, base = api) 
       row.slice(1).every(n => n > 0)
     ).sort((a,b) => a[0] - b[0]);
     if (!candles.some(r => r[0] === event) || !candles.some(r => r[0] === baseline)) {
+      if (address === chartPool) throw new Error("The chart pool had no comparable trades in both adjacent candles. Try a wider interval.");
       skipped.push(name);
       continue;
     }
@@ -178,7 +221,7 @@ export async function lookupSpike(input, signal, request = getJSON, base = api) 
   }
   if (pools.length < 2) throw new Error("Insufficient evidence: " + pools.length + " of " + listed.size +
     " sampled pools had trades in both adjacent candles at " + new Date(event * 1000).toISOString().slice(0,16).replace("T"," ") + " UTC. Try a wider interval.");
-  return { id:"lookup", mint, symbol, event, baseline, interval, pools, skipped, retrievedAt:new Date().toISOString() };
+  return { id:"lookup", mint, chartPool, symbol, event, baseline, interval, pools, skipped, retrievedAt:new Date().toISOString() };
 }
 
 export const defaultRule = { side: "up", threshold: 5 };
@@ -209,7 +252,7 @@ export function analyzeEvent(example, rule = defaultRule) {
 export function replayHash(example, report) {
   const params = new URLSearchParams();
   if (example.id === "lookup") {
-    params.set("mint", example.mint);
+    params.set("mint", example.chartPool ? "https://www.geckoterminal.com/solana/pools/" + example.chartPool : example.mint);
     params.set("time", new Date(example.event * 1000).toISOString().slice(0, 16));
     params.set("minutes", String(example.interval / 60));
   }
@@ -221,12 +264,12 @@ export function replayHash(example, report) {
 export function evidenceCSV(example, report) {
   const fields = ["symbol","mint","event_utc","baseline_utc","interval_seconds","direction","threshold_pct",
     "sampled_pool_count","comparable_pool_count","pool","pool_address","baseline_close_usd","extreme_usd","event_close_usd",
-    "extreme_move_pct","close_move_pct","touched","held_at_close","event_volume_usd","source","captured_at"];
+    "extreme_move_pct","close_move_pct","touched","held_at_close","event_volume_usd","source","captured_at","chart_pool"];
   const utcTime = t => new Date(t * 1000).toISOString();
   const rows = report.rows.map(r => [example.symbol, example.mint, utcTime(example.event), utcTime(example.baseline),
     example.interval, report.side, report.threshold, report.rows.length + (example.skipped?.length || 0), report.rows.length,
     r.name, r.address, r.baseline, r.extreme, r.close, r.change, r.closeChange, r.touched, r.held,
-    r.volume, r.source, example.retrievedAt]);
+    r.volume, r.source, example.retrievedAt, example.chartPool ?? ""]);
   function cell(value) {
     if (typeof value !== "string") return String(value);
     const literal = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
@@ -297,7 +340,7 @@ function poolLabel(pool) {
   const label = el("span", "", "pool-name");
   const mark = el("span", "", "swatch");
   mark.style.setProperty("--pool-color", pool.color);
-  label.append(mark, pool.name);
+  label.append(mark, pool.name + (current.chartPool === pool.address ? " (your chart)" : ""));
   return label;
 }
 let current, pools, times, selected, report;
@@ -324,10 +367,11 @@ function openCase() {
     byId("lookup-mint").value = params.get("mint") ?? "";
     byId("lookup-time").value = params.get("time") ?? "";
     byId("lookup-minutes").value = params.get("minutes") ?? "";
-    runLookup();
+    runLookup(true);
     return;
   }
   renderCase(cases.find(c => c.id === id) || cases[0]);
+  if (id) byId("replay").scrollIntoView({block:"start"});
 }
 function renderCase(example, inspectTime = example.event) {
   current = example;
@@ -343,7 +387,7 @@ function renderCase(example, inspectTime = example.event) {
   const end = Math.min(current.event + 4 * current.interval, Math.max(...pools.flatMap(p => [...p.bars.keys()])));
   times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
   selected = times.indexOf(inspectTime);
-  byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event);
+  byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event) + (current.chartPool ? "  /  chart base token" : "");
   byId("verdict").textContent = (report.touched === 1 ? "One pool" : report.touched + " pools") + " touched " + report.label + ".";
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
@@ -354,6 +398,12 @@ function renderCase(example, inspectTime = example.event) {
   byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
     " relative to its previous close. The other sampled " + (ranked.length === 2 ? "pool reached " : "pools reached ") +
     ranked.slice(1).map(r => pct(r.change)).join(" and ") + ".";
+  if (current.chartPool) {
+    const own = report.rows.find(r => r.address === current.chartPool);
+    const peers = report.rows.filter(r => r.address !== current.chartPool);
+    byId("interpretation").textContent = "Your chart pool reached " + pct(own.change) + " and closed at " + pct(own.closeChange) +
+      ". " + peers.filter(r => r.touched).length + " of " + peers.length + " comparable peer pools reached " + report.label + ".";
+  }
   if (current.skipped?.length) byId("interpretation").textContent += " Excluded for missing traded candles: " + current.skipped.join(", ") + ".";
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("extreme-title").textContent = "Interval " + extreme;
@@ -441,7 +491,7 @@ byId("lookup-form").addEventListener("submit", e => {
   e.preventDefault();
   runLookup();
 });
-async function runLookup() {
+async function runLookup(followLink = false) {
   pendingLookup?.abort();
   const controller = new AbortController();
   pendingLookup = controller;
@@ -470,6 +520,7 @@ async function runLookup() {
     renderCase(result);
     history.replaceState(null, "", replayHash(result, report));
     status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
+    if (followLink) status.scrollIntoView({block:"start"});
   } catch (error) {
     if (controller.signal.aborted) return;
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;

@@ -40,7 +40,8 @@ export default {
     let window;
     try { window = lookupWindow(input); }
     catch (error) { return failure(error.message, 400); }
-    const cacheKey = new Request(url.origin + "/cache/" + window.mint + "/" + window.interval + "/" + window.event);
+    const asset = window.dexSlug ? "dex/" + window.dexSlug : window.chartPool ? "pool/" + window.chartPool : window.mint;
+    const cacheKey = new Request(url.origin + "/cache/" + asset + "/" + window.interval + "/" + window.event);
     const cached = await caches.default.match(cacheKey);
     if (cached) return cached;
     if (!env.COINGECKO_PRO_API_KEY || Date.now() >= Date.UTC(2027, 0, 1))
