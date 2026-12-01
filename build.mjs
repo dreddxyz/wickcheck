@@ -3,10 +3,10 @@ import { cases } from "./verify.mjs";
 
 const local = file => new URL(file, import.meta.url);
 const read = file => readFile(local(file), "utf8");
-const [css, js] = await Promise.all([read("src/style.css"), read("src/app.js")]);
+const [css, lookup, js] = await Promise.all([read("src/style.css"), read("src/lookup.mjs"), read("src/app.js")]);
 const page = (await read("src/page.html"))
   .replace("/* WICKCHECK_CSS */", () => css)
   .replace("WICKCHECK_DATA", () => JSON.stringify(cases).replaceAll("<", "\\u003c"))
-  .replace("/* WICKCHECK_JS */", () => js);
+  .replace("/* WICKCHECK_JS */", () => lookup + "\n" + js);
 await writeFile(local("index.html"), page);
 console.log("Verified snapshots and built index.html.");

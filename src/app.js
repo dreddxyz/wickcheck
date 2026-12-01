@@ -23,9 +23,16 @@ function poolLabel(pool) {
   return label;
 }
 let current, pools, times, selected;
+let pendingLookup;
 function openCase() {
+  pendingLookup?.abort();
+  byId("lookup-status").textContent = "";
+  renderCase(cases.find(c => "#" + c.id === location.hash) || cases[0]);
+}
+function renderCase(example) {
+  current = example;
+  byId("replay").hidden = false;
   byId("feedback").textContent = "";
-  current = cases.find(c => "#" + c.id === location.hash) || cases[0];
   pools = current.pools.map((p, i) => {
     const bars = new Map(p.candles.filter(r => r[5] > 0).map(r => [r[0], r]));
     return { ...p, bars, base: bars.get(current.baseline)[4], color: colors[i % colors.length] };
@@ -47,12 +54,15 @@ function openCase() {
     const p = hits[0], closeMove = 100 * (p.bars.get(current.event)[4] / p.base - 1);
     byId("interpretation").textContent += " That first pool closed the interval at " + pct(closeMove) + " vs. its baseline.";
   }
+  if (current.skipped?.length) byId("interpretation").textContent += " Excluded for missing traded candles: " + current.skipped.join(", ") + ".";
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("plot-desc").textContent = current.interval / 60 + "-minute candle highs · % relative to each pool’s close at the end of the " + clock(current.baseline) + " UTC interval";
   byId("method").textContent = "We compare each pool’s highest USD price in the spike interval with its own close from the immediately preceding interval. A rise of at least 5% counts as a spike. Gaps indicate missing candles or zero reported volume. The verdict covers only these sampled pools. Aggregated highs do not show trade order, fill size at the high or intent.";
   byId("mint").replaceChildren("Solana mint ", el("code", current.mint), " · Captured " + current.retrievedAt);
   byId("sources").replaceChildren(...pools.map(p => {
-    const row = el("li", ""); row.append(p.name + " · ", link("API request", p.source), " · ", link("Saved response", "data/" + p.file)); return row;
+    const row = el("li", ""); row.append(p.name + " · ", link("API request", p.source));
+    if (p.file) row.append(" · ", link("Saved response", "data/" + p.file));
+    return row;
   }));
   document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === current.id)));
   byId("scrub").max = times.length - 1;
@@ -111,7 +121,40 @@ function drawChart() {
     times.forEach((t,i)=>{const b=p.bars.get(t);if(!b)return;c.beginPath();c.arc(x(i),y(move(p,b)),i===selected?4:2.4,0,Math.PI*2);c.fill();});
   }
 }
-document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => { if(current.id!==b.dataset.case) location.hash=b.dataset.case; }));
+document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => {
+  if (location.hash === "#" + b.dataset.case) openCase();
+  else location.hash = b.dataset.case;
+}));
+byId("lookup-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  pendingLookup?.abort();
+  const controller = new AbortController();
+  pendingLookup = controller;
+  byId("replay").hidden = true;
+  document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", "false"));
+  const status = byId("lookup-status");
+  status.textContent = "Checking pool activity on GeckoTerminal…";
+  try {
+    const input = {
+      mint: byId("lookup-mint").value,
+      time: byId("lookup-time").value,
+      minutes: Number(byId("lookup-minutes").value)
+    };
+    let result;
+    if (document.documentElement.dataset.lookup) {
+      const response = await fetch("/lookup?" + new URLSearchParams(input), {signal:controller.signal});
+      result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+    } else result = await lookupSpike(input, controller.signal);
+    if (controller.signal.aborted) return;
+    history.replaceState(null, "", location.href.split("#")[0]);
+    renderCase(result);
+    status.textContent = "Live lookup · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    status.textContent = error instanceof TypeError ? "Unable to reach GeckoTerminal. For a local search, run node serve.mjs and open its URL." : error.message;
+  }
+});
 byId("scrub").addEventListener("input", e => inspect(Number(e.target.value)));
 byId("jump").addEventListener("click", () => inspect(times.indexOf(current.event)));
 byId("chart").addEventListener("click", e => {
@@ -128,6 +171,7 @@ byId("copy").addEventListener("click", async () => {
     const b = p.bars.get(current.event);
     lines.push(p.name + " " + pct(move(p, b)) + " · " + dollars.format(b[5]) + " volume", p.source);
   }
+  if (current.skipped?.length) lines.push("Excluded for missing traded candles: " + current.skipped.join(", "));
   lines.push("Solana mint " + current.mint, "On-chain data provided by GeckoTerminal.");
   try {
     await navigator.clipboard.writeText(lines.join("\n"));

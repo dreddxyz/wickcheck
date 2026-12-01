@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { lookupSpike } from "./src/lookup.mjs";
+
+const read = async file => JSON.parse(await readFile(new URL("data/" + file, import.meta.url), "utf8"));
+const example = (await read("cases.json")).find(item => item.id === "shared");
+const input = { mint:example.mint, time:"2026-11-23T13:49", minutes:15 };
+const catalog = await read("pools-useless.json");
+const raw = new Map(await Promise.all(example.pools.map(async p => [p.address, await read(p.file)])));
+function recordedRequest(omit = []) {
+  return async url => {
+    if (url.includes("/tokens/")) return catalog;
+    const path = new URL(url);
+    const address = path.pathname.split("/pools/")[1].split("/")[0];
+    assert.equal(path.searchParams.get("token"), input.mint);
+    assert.equal(path.searchParams.get("aggregate"), "15");
+    const response = structuredClone(raw.get(address));
+    if (omit.includes(address)) response.data.attributes.ohlcv_list = response.data.attributes.ohlcv_list.filter(r => r[0] !== example.baseline);
+    return response;
+  };
+}
+test("custom UTC lookup reproduces the recorded cross-pool spike", async () => {
+  const found = await lookupSpike(input, undefined, recordedRequest());
+  assert.equal(found.event, example.event);
+  assert.equal(found.baseline, example.baseline);
+  assert.equal(found.pools.length, 3);
+  for (const p of found.pools) {
+    const high = p.candles.find(r => r[0] === found.event)[2];
+    const close = p.candles.find(r => r[0] === found.baseline)[4];
+    assert.ok(high / close >= 1.05);
+  }
+});
+test("missing baseline reduces coverage and one comparable pool cannot support a verdict", async () => {
+  const addresses = example.pools.map(p => p.address);
+  const partial = await lookupSpike(input, undefined, recordedRequest(addresses.slice(0,1)));
+  assert.equal(partial.pools.length, 2);
+  assert.equal(partial.skipped.length, 1);
+  await assert.rejects(lookupSpike(input, undefined, recordedRequest(addresses.slice(0,2))), /Insufficient evidence: 1 of 3/);
+});
+test("invalid mint and incomplete or invalid date are rejected before network access", async () => {
+  const offline = () => assert.fail("Unexpected network request");
+  await assert.rejects(lookupSpike({...input, mint:"1".repeat(44)}, undefined, offline), /mint address/);
+  await assert.rejects(lookupSpike({...input, time:"2026-02-31T12:00"}, undefined, offline), /valid UTC/);
+  await assert.rejects(lookupSpike({...input, time:"2099-01-01T12:01"}, undefined, offline), /completed UTC/);
+});

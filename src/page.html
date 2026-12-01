@@ -11,7 +11,15 @@
   <header class="mast"><div class="mast-in"><div class="wordmark"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> WickCheck</div><span class="network">Solana mainnet</span></div></header>
   <main>
     <div class="intro"><h1>Price spike replay<span>.</span></h1><p>Trace a token’s high across pools trading the same Solana mint.</p></div>
-    <div class="case-switch" role="group" aria-label="Select evidence case"><button data-case="isolated" aria-pressed="true">Single-pool spike</button><button data-case="shared" aria-pressed="false">Cross-pool spike</button></div>
+    <form id="lookup-form">
+      <label>Solana token mint<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" placeholder="Paste token address"></label>
+      <label>Date and time (UTC)<input id="lookup-time" type="datetime-local" required></label>
+      <label>Candle interval<select id="lookup-minutes"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option></select></label>
+      <button type="submit">Check spike</button>
+    </form>
+    <p id="lookup-status" role="status"></p>
+    <div class="case-switch" role="group" aria-label="Recorded examples"><button data-case="isolated" aria-pressed="true">Single-pool spike</button><button data-case="shared" aria-pressed="false">Cross-pool spike</button></div>
+    <div id="replay">
     <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>Pools above threshold</small></div></section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
@@ -19,8 +27,9 @@
     <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th>Interval high</th><th>Move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
     <details><summary>Method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul></div></details>
+    </div>
     <footer><span>WickCheck</span><a href="https://www.geckoterminal.com/" target="_blank" rel="noreferrer">On-chain data provided by GeckoTerminal</a></footer>
   </main>
   <script type="application/json" id="cases">WICKCHECK_DATA</script>
-  <script>/* WICKCHECK_JS */</script>
+  <script type="module">/* WICKCHECK_JS */</script>
 </body></html>
