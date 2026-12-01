@@ -1,6 +1,5 @@
 "use strict";
 const cases = JSON.parse(document.getElementById("cases").textContent);
-const byId = id => document.getElementById(id);
 const colors = ["#e2ff27", "#c295fa", "#f4ece5"];
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
@@ -8,7 +7,6 @@ const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ")
 const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
 const pct = n => (n >= 0 ? "+" : "") + n.toFixed(n !== 0 && Math.abs(n) < 0.01 ? 4 : 2) + "%";
 const move = (p, bar) => changePct(bar[report.priceIndex], p.base);
-const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
 function link(text, href) {
   const a = el("a", text, "source");
   a.href = href; a.target = "_blank"; a.rel = "noreferrer";
@@ -27,38 +25,75 @@ function setRule(rule) {
   byId("threshold").value = String(rule.threshold);
 }
 let pendingLookup;
+let startPosition = 0;
+let startControl;
+function showSearch() {
+  byId("start-screen").hidden = false;
+  byId("replay").hidden = true;
+  document.title = "Check a spike | WickCheck";
+}
 function openCase() {
   pendingLookup?.abort();
+  byId("lookup-form").querySelector("button").disabled = false;
   byId("lookup-status").textContent = "";
   const [id, query] = location.hash.slice(1).split("?");
   const params = new URLSearchParams(query);
   if (id === "verify") {
-    if (!current || byId("replay").hidden) { setRule(defaultRule); renderCase(cases[0]); }
-    useVerificationLink(params);
-    byId("verify").scrollIntoView({block:"start"});
+    location.replace("verify.html" + (query ? "#" + query : ""));
+    return;
+  }
+  if (!id || id === "search") {
+    showSearch();
+    setRule(defaultRule);
+    if (startControl) startControl.focus({preventScroll:true});
+    window.scrollTo(0,startPosition);
     return;
   }
   const side = params.get("side") ?? defaultRule.side;
   const threshold = Number(params.get("threshold") ?? defaultRule.threshold);
   if (!["up","down"].includes(side) || !thresholds.includes(threshold)) {
-    byId("replay").hidden = true;
+    showSearch();
     setRule(defaultRule);
     byId("lookup-status").textContent = "This link has an unsupported rule. Open a recorded case or start a new search.";
     return;
   }
   setRule({ side, threshold });
   if (id === "lookup") {
+    showSearch();
     byId("lookup-mint").value = params.get("mint") ?? "";
     byId("lookup-time").value = params.get("time") ?? "";
     byId("lookup-minutes").value = params.get("minutes") ?? "";
-    runLookup(true);
+    runLookup();
     return;
   }
+  const enteringReport = byId("replay").hidden;
   renderCase(cases.find(c => c.id === id) || cases[0]);
-  if (id) byId("replay").scrollIntoView({block:"start"});
+  if (enteringReport) focusReport();
+}
+function focusReport() {
+  byId("report-title").focus({preventScroll:true});
+  window.scrollTo(0,0);
 }
 function renderCase(example, inspectTime = example.event) {
   current = example;
+  if (!byId("start-screen").hidden) {
+    startPosition = window.scrollY;
+    startControl = byId("start-screen").contains(document.activeElement) ? document.activeElement : null;
+  }
+  byId("start-screen").hidden = true;
+  byId("replay-switch").hidden = example.id === "lookup";
+  for (const a of byId("replay-switch").children) {
+    if (a.hash === "#" + example.id) a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  }
+  byId("report-title").textContent = example.symbol + " spike report";
+  const chartLink = byId("source-chart");
+  chartLink.hidden = !example.chartPool;
+  if (example.chartPool) chartLink.href = "https://www.geckoterminal.com/solana/pools/" + example.chartPool;
+  else chartLink.removeAttribute("href");
+  byId("report-origin").textContent = example.id === "lookup" ? "Live lookup · " + (example.provider || "GeckoTerminal") +
+    " · " + example.pools.length + " of " + (example.pools.length + example.skipped.length) + " sampled pools had comparable candles." : "Recorded replay";
+  document.title = example.symbol + " spike report | WickCheck";
   byId("csv-reference").hidden = true;
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
   byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
@@ -73,7 +108,7 @@ function renderCase(example, inspectTime = example.event) {
   times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
   selected = times.indexOf(inspectTime);
   byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event) + (current.chartPool ? "  /  chart base token" : "");
-  byId("verdict").textContent = (report.touched === 1 ? "One pool" : report.touched + " pools") + " touched " + report.label + ".";
+  byId("verdict").textContent = report.touched + " of " + pools.length + " pools touched " + report.label + ".";
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
   byId("close-count").textContent = report.held + " / " + pools.length;
@@ -121,9 +156,8 @@ function renderCase(example, inspectTime = example.event) {
     if (p.file) row.append(" · ", link("Saved response", "data/" + p.file));
     return row;
   }));
-  document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === current.id)));
   byId("scrub").max = times.length - 1;
-  inspect(selected);
+  inspect(selected, true);
 }
 function renderPoolMoves(extreme) {
   byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";
@@ -140,10 +174,14 @@ function renderPoolMoves(extreme) {
     return item;
   }));
 }
-function inspect(index) {
+function inspect(position, refresh = false) {
+  const index = Math.round(position);
+  byId("scrub").value = position;
+  if (index === selected && !refresh) return;
   selected = index;
   const t = times[index];
-  byId("scrub").value = index;
+  byId("prev-bar").disabled = index === 0;
+  byId("next-bar").disabled = index === times.length - 1;
   byId("scrub").setAttribute("aria-valuetext", utc(t));
   byId("selected-time").textContent = clock(t) + " UTC";
   byId("table-time").textContent = utc(t);
@@ -167,8 +205,12 @@ function drawChart() {
   const canvas = byId("chart"), w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   const scale = window.devicePixelRatio || 1;
-  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
-  const c = canvas.getContext("2d"); c.scale(scale, scale);
+  const width = Math.round(w * scale), height = Math.round(h * scale);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const c = canvas.getContext("2d");
+  c.setTransform(scale,0,0,scale,0,0);
+  c.clearRect(0,0,w,h);
   const values = pools.flatMap(p => times.filter(t => p.bars.has(t)).map(t => move(p,p.bars.get(t))));
   const level = report.side === "down" ? -report.threshold : report.threshold;
   const min = Math.min(...values,0,level), max = Math.max(...values,0,level);
@@ -216,15 +258,47 @@ document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click"
 }));
 byId("lookup-form").addEventListener("submit", e => {
   e.preventDefault();
-  runLookup();
+  const query = new URLSearchParams({mint:byId("lookup-mint").value.trim(), time:byId("lookup-time").value, minutes:byId("lookup-minutes").value});
+  const hash = "#lookup?" + query;
+  if (location.hash === hash) openCase(); else location.hash = hash;
 });
-async function runLookup(followLink = false) {
+function updateTimeLimit() {
+  const minutes = Number(byId("lookup-minutes").value) || 1;
+  const boundary = Math.floor(Date.now() / (minutes * 60000)) * minutes * 60000;
+  byId("lookup-time").max = new Date(boundary - 60000).toISOString().slice(0,16);
+  return new Date(boundary - minutes * 60000).toISOString().slice(0,16);
+}
+function editSearch() {
+  pendingLookup?.abort();
+  byId("lookup-form").querySelector("button").disabled = false;
+  byId("lookup-status").textContent = "";
+  updateTimeLimit();
+}
+byId("lookup-form").addEventListener("input", editSearch);
+byId("lookup-form").addEventListener("focusin", updateTimeLimit);
+byId("last-candle").addEventListener("click", () => {
+  editSearch();
+  byId("lookup-time").value = updateTimeLimit();
+  byId("lookup-status").textContent = "Using the last completed candle in UTC.";
+});
+updateTimeLimit();
+byId("chart-example").addEventListener("click", () => {
+  editSearch();
+  const sample = cases.find(c => c.id === "isolated");
+  byId("lookup-mint").value = sample.mint;
+  byId("lookup-time").value = new Date(sample.event * 1000).toISOString().slice(0,16);
+  byId("lookup-minutes").value = sample.interval / 60;
+  byId("lookup-status").textContent = "Sample filled. Select Check spike to run the search.";
+  byId("lookup-form").querySelector("button").focus({preventScroll:true});
+});
+async function runLookup() {
   pendingLookup?.abort();
   const controller = new AbortController();
   pendingLookup = controller;
   byId("replay").hidden = true;
-  document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", "false"));
   const status = byId("lookup-status");
+  const submit = byId("lookup-form").querySelector("button");
+  submit.disabled = true;
   status.textContent = "Checking Solana pool activity…";
   try {
     const input = {
@@ -246,14 +320,34 @@ async function runLookup(followLink = false) {
     if (controller.signal.aborted) return;
     renderCase(result);
     history.replaceState(null, "", replayHash(result, report));
-    status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
-    if (followLink) status.scrollIntoView({block:"start"});
+    focusReport();
   } catch (error) {
     if (controller.signal.aborted) return;
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
+  } finally {
+    if (pendingLookup === controller) submit.disabled = false;
   }
 }
-byId("scrub").addEventListener("input", e => inspect(Number(e.target.value)));
+const scrub = byId("scrub");
+let scrubFrame = 0;
+scrub.addEventListener("input", () => {
+  if (scrubFrame) return;
+  scrubFrame = requestAnimationFrame(() => {
+    scrubFrame = 0;
+    if (!byId("replay").hidden) inspect(Number(scrub.value));
+  });
+});
+function stepCandle(delta) {
+  inspect(Math.max(0, Math.min(times.length - 1, Math.round(Number(scrub.value)) + delta)));
+}
+scrub.addEventListener("keydown", event => {
+  const offsets = {ArrowLeft:-1, ArrowDown:-1, ArrowRight:1, ArrowUp:1, Home:-times.length, End:times.length, PageDown:-3, PageUp:3};
+  if (!Object.hasOwn(offsets,event.key)) return;
+  event.preventDefault();
+  stepCandle(offsets[event.key]);
+});
+byId("prev-bar").addEventListener("click", () => stepCandle(-1));
+byId("next-bar").addEventListener("click", () => stepCandle(1));
 byId("jump").addEventListener("click", () => inspect(times.indexOf(current.event)));
 byId("chart").addEventListener("click", e => {
   const box=e.currentTarget.getBoundingClientRect();
@@ -264,14 +358,14 @@ window.addEventListener("hashchange",openCase);
 window.addEventListener("resize",drawChart);
 const masthead = document.querySelector(".mast h1");
 new ResizeObserver(() => {
-  masthead.style.setProperty("--fit", masthead.parentElement.clientWidth / masthead.offsetWidth);
+  if (masthead.offsetWidth) masthead.style.setProperty("--fit", masthead.parentElement.clientWidth / masthead.offsetWidth);
 }).observe(masthead.parentElement);
 byId("copy-link").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(byId("share-link").href);
     byId("feedback").textContent = "Replay link copied.";
   } catch {
-    byId("share-link").focus();
+    byId("share-link").focus({preventScroll:true});
     byId("feedback").textContent = "Use the Replay link’s context menu to copy its address.";
   }
 });
@@ -283,7 +377,7 @@ byId("csv").addEventListener("click", async () => {
   try {
     const digest = await fileDigest(bytes);
     if (report !== exportedReport) return;
-    byId("csv-verify-link").href = "https://dreddxyz.github.io/wickcheck/#verify?sha256=" + digest;
+    byId("csv-verify-link").href = "https://dreddxyz.github.io/wickcheck/verify.html#sha256=" + digest;
     byId("csv-reference").hidden = false;
   } catch {
     if (report === exportedReport) byId("feedback").textContent = "CSV saved. This browser could not generate a verification link.";
@@ -311,89 +405,19 @@ byId("copy").addEventListener("click", async () => {
     byId("feedback").textContent = "Saved findings and source links as text.";
   }
 });
-function save(blob, extension) {
+function save(blob, extension, example = current) {
   const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = "wickcheck-" + current.id + "-" + current.event + "." + extension;
+  a.href = url; a.download = "wickcheck-" + example.id + "-" + example.event + "." + extension;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 byId("card").addEventListener("click", () => {
+  const example = current, exportedReport = report;
   const sheet = document.createElement("canvas");
-  paintSpikeCard(sheet, current, report);
-  sheet.toBlob(blob => { if(blob){save(blob,"png");byId("feedback").textContent="Saved spike card."; } }, "image/png");
-});
-const receiptCatalog = JSON.parse(byId("receipts").textContent);
-const references = byId("verify-reference");
-for (const entry of receiptCatalog.entries) references.add(new Option(entry.label, entry.digest));
-const fileInput = byId("verify-file");
-const csvExamples = JSON.parse(byId("csv-examples").textContent);
-let referenceBeforeExample = null;
-let verificationRun = 0;
-function useVerificationLink(params) {
-  referenceBeforeExample = null;
-  references.querySelector("[data-link]")?.remove();
-  const expected = params.get("sha256");
-  if (expected !== null && !receiptCatalog.entries.some(entry => entry.digest === expected)) {
-    const valid = isSha256(expected);
-    const option = new Option(valid ? "Original hash from this link" : "Invalid verification link", valid ? expected : "invalid");
-    option.dataset.link = "true";
-    references.add(option);
-    references.value = option.value;
-  } else references.value = expected ?? "";
-  checkFile();
-}
-
-async function checkFile() {
-  const run = ++verificationRun;
-  const status = byId("verify-status");
-  const details = byId("verify-details");
-  const file = fileInput.files[0];
-  const expected = references.value || null;
-  details.hidden = true;
-  status.removeAttribute("data-state");
-  status.textContent = "";
-  if (expected && !isSha256(expected)) {
-    status.textContent = "Invalid verification link. Ask for the original link or choose a recorded report.";
-    return;
-  }
-  if (!file) return;
-  if (!file.size || file.size > 1024 * 1024) {
-    status.textContent = file.size ? "File is too large. Choose a CSV of 1 MiB or less." : "This file is empty. Choose an evidence CSV.";
-    return;
-  }
-  status.textContent = "Checking file…";
-  try {
-    const actual = await fileDigest(await file.arrayBuffer());
-    const {state, entry} = await compareReport(actual, expected, receiptCatalog.entries, receiptCatalog.publisher);
-    if (run !== verificationRun) return;
-    const lines = [["File SHA-256", actual]];
-    if (expected || entry) lines.push(["Reference SHA-256", expected ?? entry.digest]);
-    if (entry) lines.push(["Anchor receipt (local LiteSVM snapshot)", entry.receipt]);
-    byId("verify-values").replaceChildren(...lines.flatMap(([label, value]) => [el("dt",label), el("dd",value)]));
-    details.hidden = false;
-    status.dataset.state = state;
-    if (state === "unknown") status.textContent = "No matching signed receipt. Choose the expected recorded report, or open the original export’s verification link.";
-    else if (entry) status.textContent = (state === "match" ? "Exact match with the signed receipt" : "File differs from the signed receipt") + " · " + entry.label + ".";
-    else status.textContent = state === "match" ? "Exact match with the hash in this link. Its source is the person who shared it." : "File differs from the original hash in this link.";
-  } catch {
-    if (run === verificationRun) status.textContent = "Verification unavailable. The file or receipt could not be verified. Try a current browser.";
-  }
-}
-document.querySelectorAll("[data-csv-example]").forEach(button => button.addEventListener("click", () => {
-  const kind = button.dataset.csvExample;
-  const transfer = new DataTransfer();
-  transfer.items.add(new File([csvExamples[kind]], "winston-" + kind + ".csv", {type:"text/csv"}));
-  referenceBeforeExample ??= references.value;
-  references.value = csvExamples.reference;
-  fileInput.files = transfer.files;
-  checkFile();
-}));
-fileInput.addEventListener("change", () => {
-  if (referenceBeforeExample !== null) references.value = referenceBeforeExample;
-  referenceBeforeExample = null;
-  checkFile();
-});
-references.addEventListener("change", () => {
-  referenceBeforeExample = null;
-  checkFile();
+  paintSpikeCard(sheet, example, exportedReport);
+  sheet.toBlob(blob => {
+    if (!blob) return;
+    save(blob, "png", example);
+    if (report === exportedReport) byId("feedback").textContent = "Saved spike card.";
+  }, "image/png");
 });
 openCase();

@@ -31,7 +31,7 @@ The replay and its PNG card show the share of event-candle USD volume in pools w
 
 **Did the move last?** compares the event close and the next three candle closes against the same pre-spike baseline. Each count is a separate observation. A pool can fall back and later cross the level again. Only pools with a traded candle at that time enter its denominator. Each checkpoint shows its closing time in UTC and opens the corresponding interval in the evidence table. Copying the findings includes the follow-up counts.
 
-Run `node build.mjs` with Node.js 20 or later from this directory. No packages, API key, or network access are required. The build compares every plotted OHLCV row with the saved provider response, verifies mint orientation and adjacent baseline and event bars with positive volume, and checks that the two case labels follow the stated threshold. It then generates a self-contained `index.html`. Keep the sibling `data/` folder to use the saved-response links.
+Run `node build.mjs` with Node.js 20 or later from this directory. No packages, API key, or network access are required. The build compares every plotted OHLCV row with the saved provider response, verifies mint orientation and adjacent baseline and event bars with positive volume, and checks that the two case labels follow the stated threshold. It generates two self-contained pages: `index.html` for searches and reports, and `verify.html` for CSV verification. Keep the sibling `data/` folder to use the saved-response links.
 
 For each pool, the reference is the **close of the candle immediately preceding the event**. The signed change is `100 × (price − reference close) / reference close`. An upward check uses the high, a downward check uses the low, and both compare the close separately with the same threshold. The reference stays fixed when scrubbing. The chart leaves gaps where no positive-volume candle was captured. Each pool has one vote. Candle volume covers the full interval and gives no trade size at the extreme.
 
@@ -47,7 +47,7 @@ Run `node recheck.mjs` to compare the event and baseline bars against the public
 
 ### Verify an exported CSV
 
-Open [Verify a CSV](https://dreddxyz.github.io/wickcheck/#verify) and choose a file (up to 1 MiB). The browser hashes the original bytes locally. Both recorded cases have signed reference receipts for all eight direction/threshold combinations. Select a specific original to check an edited copy. With automatic matching, an unknown file has no verdict about edits.
+Open [Verify a CSV](https://dreddxyz.github.io/wickcheck/verify.html) and choose a file (up to 1 MiB). The browser hashes the original bytes locally. Both recorded cases have signed reference receipts for all eight direction/threshold combinations. Select a specific original to check an edited copy. With automatic matching, an unknown file has no verdict about edits.
 
 After downloading a live CSV, share the verification link shown below the export buttons through a trusted channel. Its SHA-256 fragment lets a reader compare an exact copy without repeating the market lookup. Anyone can create such a link. Only recorded receipts carry the fixture publisher’s Ed25519 signature. The comparison covers file integrity, including line endings, and does not attest to the accuracy of market prices.
 

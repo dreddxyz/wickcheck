@@ -52,6 +52,8 @@ createServer(async (req, res) => {
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const html = await readFile(new URL("index.html", import.meta.url), "utf8");
       res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"}).end(html.replace('<html lang="en">','<html lang="en" data-lookup="/lookup">'));
+    } else if (url.pathname === "/verify.html") {
+      res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"}).end(await readFile(new URL("verify.html", import.meta.url)));
     } else if (/^\/data\/[a-zA-Z0-9-]+\.json$/.test(url.pathname)) {
       const file = await readFile(new URL("." + url.pathname, import.meta.url));
       res.writeHead(200, {"Content-Type":"application/json"}).end(file);

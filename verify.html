@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191719">
+  <title>Verify a CSV | WickCheck</title>
+  <style>* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --ink: #181618; --acid: #e2ff27; --violet: #c298f1; --paper: #f0ece4;
+  --muted: #c2bcbf; --rule: #635e63; --mono: Consolas, monospace;
+  --heavy: "Arial Black", "Archivo Black", Arial, sans-serif;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='156'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h156v156H0z'/%3E%3C/svg%3E");
+  background: var(--ink); color: var(--paper); font: 16px/1.5 "Inter", "Segoe UI", Arial, sans-serif;
+}
+body { margin: 0; background-image: var(--grain), radial-gradient(ellipse 42rem 24rem at 88% 16rem, #41314a55, transparent), radial-gradient(ellipse 35rem 18rem at 17% 0, #9daa1220, transparent) }
+main { width: min(96%, 1280px); margin: auto; padding: 18px 12px 30px }
+.site-nav { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--rule); padding:0 0 12px; margin-bottom:16px }
+.site-nav div { display:flex; align-items:center; gap:clamp(12px,3vw,32px) }
+.site-nav a { font-size:14px; color:var(--paper); text-underline-offset:4px }
+.site-nav .wordmark { font:900 20px/1 var(--heavy); letter-spacing:-.08em; color:var(--acid); text-decoration:none }
+.site-nav [aria-current=page] { color:var(--violet) }
+.report-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; position:sticky; top:0; z-index:2; padding:8px 0; margin-bottom:12px; border-bottom:1px solid var(--rule); background:var(--ink) }
+.back-search { display:inline-block; padding:6px 0 }
+#replay-switch { display:flex; gap:4px }
+#replay-switch a { padding:7px; color:var(--paper); font:14px/1.5 var(--mono); text-decoration:none; border:1px solid var(--rule) }
+#replay-switch a[aria-current] { border-color:var(--violet); background:var(--violet); color:var(--ink) }
+#report-title { margin:0; font:900 clamp(34px,6vw,80px)/1.08 var(--heavy); letter-spacing:-.065em }
+#report-origin { color:var(--muted); margin:6px 0 18px }
+button, select, input { font: inherit; border-radius: 0 }
+button, summary { cursor: pointer }
+:focus-visible { outline: 3px dashed var(--violet); outline-offset: 4px }
+[hidden] { display: none !important }
+.mast { overflow: hidden; color: var(--acid) }
+.mast-strip { display:grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items:center; gap:4%; padding:8px 0 15px; border-block:1px solid var(--rule) }
+.pitch { margin:0; color:var(--paper); font:900 clamp(24px,3.8vw,52px)/1.04 var(--heavy); letter-spacing:-.06em }
+.pitch em,.lookup-title em { color:var(--acid); font-style:normal }
+.deck { margin:8px 0 0; color:var(--muted); line-height:1.35; max-width:52ch }
+.signal { width:100%; max-height:130px; overflow:hidden; mask-image:linear-gradient(to right,transparent,#000 5% 95%,transparent) }
+.ribbon-acid { color:var(--acid) }.ribbon-violet { color:var(--violet) }.ribbon-paper { color:var(--paper) }
+.signal use[href="#signal-candle"] { filter:drop-shadow(0 0 3px currentColor) }
+#chart-help { display:flex; flex-wrap:wrap; gap:8px 18px; margin:10px 0 }
+#chart-help button { color:var(--violet); text-decoration:underline; text-underline-offset:4px; background:none; border:0; padding:6px 0; font-size:14px }
+.examples-title { margin-top:32px }
+.case-switch small { display:block; font:14px/1.5 var(--mono); margin-bottom:4px }
+.mast h1 { width: max-content; margin: 0; font: 1000 clamp(58px,17vw,224px)/1 var(--heavy); letter-spacing: -.08em; transform-origin: left center; transform: scaleX(var(--fit,1)); background: var(--grain) var(--acid); background-clip: text; color: transparent }
+.case-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,7vw,100px); margin: 15px 0 0 }
+.case-switch button { background: var(--grain) var(--violet); color: var(--ink); border: 0; text-align: left; padding: clamp(12px,2.1vw,30px) clamp(12px,2.7vw,40px); position: relative }
+.case-switch button[data-case=shared] { background-color: var(--acid) }
+.case-switch button[aria-pressed=true]::after { content: ""; position: absolute; inset: auto 0 -5px; background: var(--paper); height: 3px }
+.case-switch button { --tint:var(--violet) }
+.case-switch button[data-case=shared] { --tint:var(--acid) }
+.case-switch button[aria-pressed=true] { box-shadow:0 3px 20px -9px var(--tint) }
+.case-switch strong,.case-switch em { display: block; line-height: 1.05 }
+.case-switch strong { font: 1000 clamp(24px,6.6vw,89px)/1 var(--heavy); letter-spacing: -.075em }
+.case-switch em { font: italic 550 clamp(21px,4vw,55px)/1.23 Arial,sans-serif; letter-spacing: -.04em }
+.squares { display: flex; gap: .55em; margin: .55em 0 .1em; font-size: clamp(15px,2.4vw,29px) }
+.squares i { width: 1.32em; height: 1.32em; border: .14em solid var(--ink) }
+[data-case=isolated] i:first-child { background: var(--acid) }
+[data-case=shared] i { background: var(--violet) }
+.caption { margin: 12px 0 30px; color: var(--acid); font: italic 700 clamp(16px,2.1vw,29px)/1.2 Arial,sans-serif }
+h2 { margin: 0; font: 800 24px/1.15 Arial,sans-serif; letter-spacing: -.045em }
+.lookup-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px }
+.lookup-title { font:900 clamp(25px,3.6vw,48px)/1 var(--heavy); letter-spacing:-.055em }
+.pool-nodes { flex:none; width:clamp(84px,14vw,166px); color:var(--muted) }
+#lookup-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 0 18px; border-block: 1px solid var(--rule) }
+#lookup-form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted) }
+#lookup-form label:first-child { flex: 1 1 260px; min-width: 0 }
+#lookup-form input,#lookup-form select,#lookup-form button { min-width: 0; height: 43px; padding: 0 12px; border: 1px solid var(--rule); color: var(--paper); background: var(--ink) }
+#lookup-form button { background: var(--acid); color: var(--ink); border-color: var(--acid); font-weight: 750 }
+#lookup-status { color: var(--violet); margin: 10px 0 }
+.summary { display: grid; grid-template-columns:minmax(0,1fr) auto; align-items: center; gap: 20px; margin: 24px 0; padding: 22px; background: var(--grain) var(--paper); color: var(--ink) }
+.moves { grid-column:1/-1; margin:0; padding:16px clamp(12px,2.5vw,32px); background:var(--ink); color:var(--paper) }
+.volume-share { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; border-top:1px solid var(--ink); padding-top:12px }
+.volume-share strong { font:900 clamp(30px,4vw,48px)/1 var(--heavy); letter-spacing:-.05em }
+.volume-share small { display:block; font:13px/1.5 var(--mono) }
+.moves figcaption { color:var(--muted); font:13px/1.35 var(--mono) }
+.moves ul { list-style:none; margin:10px 0 0; padding:0 }
+.moves li { display:grid; grid-template-columns:minmax(62px,1fr) minmax(50px,3fr) minmax(8ch,auto); align-items:center; gap:12px; font:14px/1.6 var(--mono) }
+.moves li > span:first-child { overflow-wrap:anywhere }
+.moves strong { color:var(--pool-color); text-align:right }
+.move-track { position:relative; height:5px; background:#39363b }
+.move-track::before { content:""; position:absolute; left:50%; top:-3px; height:11px; border-left:1px solid #878289 }
+.move-track i { position:absolute; top:0; bottom:0; background:var(--pool-color) }
+.move-track .positive { left:50%; transform-origin:left }.move-track .negative { right:50%; transform-origin:right }
+.rule { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin:24px 0 0; border:1px solid var(--rule); padding:12px 16px 16px }
+.rule legend { color:var(--violet); padding:0 6px; font-weight:700 }
+.rule select { padding:6px; color:var(--paper); background:var(--ink); border:1px solid var(--rule) }
+.closing-count { font: bold 24px Arial; margin-top:8px }
+.meta,.section-head span,.time output { font: 14px/1.5 var(--mono) }
+.summary h2 { font: 900 clamp(27px,4vw,48px)/1.06 var(--heavy); letter-spacing: -.07em; margin: 5px 0 }
+.summary p { max-width: 76ch; margin: 6px 0 }
+.count { flex: none; padding-left: 20px; border-left: 1px solid var(--ink) }
+.count strong { font: 900 48px/1 var(--heavy) }.count span { font: italic 24px Arial }.count small { display: block }
+.plot { padding: 18px 0 14px; border-block: 1px solid var(--rule) }
+.plot-head,.section-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px }
+.plot p { margin: 4px 0; color:var(--muted); font-size:14px }
+.legend,.pool-name { display:inline-flex; align-items:center; gap:8px }.legend { flex-wrap:wrap; gap:12px; font-size:13px }
+.swatch { width:12px; height:4px; background:var(--pool-color); display:inline-block; flex:none }
+#chart { display:block; width:100%; height:245px; margin:12px 0 0 }
+.controls { display:grid; grid-template-columns:1fr auto; gap:6px 14px; align-items:center }.time { display:flex; gap:10px; align-items:baseline }.time label { color:var(--muted); font-size:14px }
+.scrub-track { grid-column:1/-1; display:flex; align-items:center; gap:10px }
+.scrub-track button { width:44px; height:44px; background:var(--ink); color:var(--paper); border:1px solid var(--rule) }
+.scrub-track button:disabled { opacity:.45 }
+.scrub-track input { height:36px; margin:0 }
+.controls input { accent-color:var(--acid); flex:1; min-width:35px }
+#jump,.export button { background:var(--ink); border:1px solid var(--muted); color:var(--paper); padding:7px 12px; font-size:14px }
+#jump:disabled { opacity:.5; cursor:default }
+.section-head { margin:22px 0 10px }.section-head span { color:var(--muted) }.scroll { overflow-x:auto }
+table { width:100%; border-collapse:collapse; white-space:nowrap; text-align:right; font:14px/1.4 var(--mono) }
+th,td { padding:10px 9px; border-bottom:1px solid var(--rule) } th { font:14px Arial; background:#292529; color:var(--muted) }
+th:first-child,td:first-child { text-align:left }.hit,a { color:var(--acid) }a { text-underline-offset:3px }
+.export,footer { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:16px 0 }.export button:first-child { background:var(--violet); color:var(--ink); border-color:var(--violet) }.export output { color:var(--muted); font-size:14px }
+details { padding:14px 0; border-block:1px solid var(--rule) }summary { font-weight:650 }.method { font-size:14px }.method code { overflow-wrap:anywhere }
+footer { justify-content:space-between; font-size:14px; color:var(--muted) }
+#verify { margin:28px 0; padding:clamp(16px,3vw,34px); border:1px solid var(--rule); border-top:3px solid var(--violet); background:var(--ink); scroll-margin-top:12px }
+#verify-title { margin:0; font:900 clamp(36px,6vw,72px)/1 var(--heavy); letter-spacing:-.06em }
+#verify-title em { color:var(--violet); font-style:normal }
+.follow-up { margin:24px 0 }
+.follow-up p { color:var(--muted); margin:6px 0 12px }
+#follow-closes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+#follow-closes button { display:grid; text-align:left; align-content:start; gap:5px; padding:12px; color:var(--paper); background:var(--ink); border:1px solid var(--rule) }
+#follow-closes button[aria-pressed=true] { border-color:var(--acid); box-shadow:inset 0 2px var(--acid) }
+#follow-closes button:disabled { color:var(--muted); cursor:default }
+#follow-closes strong { color:var(--violet); font:800 26px/1 var(--heavy) }
+#follow-closes small { color:var(--muted); font:12px/1.4 var(--mono) }
+@media(max-width:620px) { #follow-closes { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+.verify-examples { margin:16px 0; padding:0 0 16px; border-bottom:1px solid var(--rule) }
+.verify-examples p { margin:0 0 10px }
+.verify-examples button { padding:8px 12px; border:1px solid var(--violet); background:var(--ink); color:var(--violet); font-weight:650 }
+.verify-examples button:first-of-type { background:var(--violet); color:var(--ink) }
+.verify-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px }
+.verify-fields label { display:grid; gap:5px; font-size:14px; color:var(--muted) }
+.verify-fields input,.verify-fields select { width:100%; min-width:0; border:1px solid var(--rule); padding:10px; color:var(--paper); background:var(--ink) }
+#verify-size { display:block; margin-top:8px; color:var(--muted) }
+#verify-status { margin-bottom:0; font-weight:650 }
+#verify-status:empty { margin:0 }
+#verify-status[data-state=match] { color:var(--acid) }
+#verify-status[data-state=different] { color:#ffb5a8 }
+#verify-details { margin-top:12px; font-size:14px }
+#verify-values dd { margin:0 0 8px; font-family:var(--mono); overflow-wrap:anywhere }
+@media (hover:hover) and (pointer:fine) {
+ .case-switch button:hover { transform:translateY(-2px); box-shadow:0 4px 26px -9px var(--tint) }
+ #lookup-form button:hover { box-shadow:0 0 17px -5px var(--acid) }
+ .export button:hover,#jump:enabled:hover { color:var(--acid); border-color:var(--acid) }
+}
+#lookup-form :is(input,select):focus-visible,.rule select:focus-visible { border-color:var(--violet); box-shadow:0 0 13px -6px var(--violet) }
+.case-switch button:focus-visible { outline:3px solid var(--paper); outline-offset:6px }
+@media (prefers-reduced-motion:no-preference) {
+ .case-switch button,#lookup-form button,.export button,#jump { transition:transform .18s ease-out,box-shadow .18s ease-out,border-color .18s,color .18s }
+ .signal > g { animation:ribbon-enter .8s cubic-bezier(.16,1,.3,1) both }
+ .signal > .ribbon-violet { animation-delay:70ms }.signal > .ribbon-paper { animation-delay:140ms }
+ .lookup-head:has(+ form:focus-within) .node-wire { animation:wire-trace .75s linear 2 }
+ .move-track i { animation:bar-enter .32s ease-out both }
+ @keyframes ribbon-enter { from { opacity:0; transform:translateX(-15px) } to { opacity:1; transform:none } }
+ @keyframes wire-trace { to { stroke-dashoffset:-24 } }
+ @keyframes bar-enter { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+}
+@media (prefers-reduced-motion:reduce) { .case-switch button:hover { transform:none } }
+@media(max-width:600px) {
+ main { width:100%; padding:10px 14px 22px }.case-switch { margin-top:10px }.caption { margin-bottom:22px }
+ #lookup-form label:first-child { flex-basis:100% }.summary { display:block; padding:15px }
+ .count { display:grid; grid-template-columns:max-content 1fr; gap:4px 10px; align-items:baseline; border:0; padding:0; margin-top:12px }
+ .count strong { font-size:28px }.closing-count { margin:0 }
+ .controls { gap:8px }.time { min-width:78px }#chart { height:195px }
+ .mast-strip { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:8px }.pitch em { display:block }.deck { font-size:14px }
+ .signal { height:56px }.moves { margin-top:14px }.moves li { grid-template-columns:1fr auto; gap:1px 8px; margin-top:9px; font-size:12px }
+ .volume-share { margin-top:14px }
+ .moves strong { grid-column:2; grid-row:auto }.move-track { grid-column:1/-1; grid-row:2; margin-block:3px }
+}
+</style>
+</head>
+<body>
+  <main>
+    <nav class="site-nav" aria-label="Main navigation"><a class="wordmark" href="index.html">WickCheck</a><div><a href="index.html">Check a spike</a><a href="verify.html" aria-current="page">Verify CSV</a></div></nav>
+    <section id="verify" aria-labelledby="verify-title">
+      <h1 id="verify-title">Verify a <em>CSV.</em></h1>
+      <p>Choose an evidence file to check its exact bytes. The file stays in your browser.</p>
+      <div class="verify-fields">
+        <label>Evidence CSV <input id="verify-file" type="file" accept=".csv,text/csv" aria-describedby="verify-size"></label>
+        <label>Compare with <select id="verify-reference"><option value="">Find a signed recorded report</option></select></label>
+      </div>
+      <small id="verify-size">Up to 1 MiB. For live exports, open the verification link saved with the original CSV.</small>
+      <div class="verify-examples" role="group" aria-label="WINSTON verification examples">
+        <p>Try the same WINSTON report twice. The edited copy changes the PumpSwap move from <strong>+5.83%</strong> to <strong>+9.83%</strong>.</p>
+        <button type="button" data-csv-example="original">Check original CSV</button>
+        <button type="button" data-csv-example="edited">Check edited CSV</button>
+      </div>
+      <p id="verify-status" role="status"></p>
+      <details id="verify-details" hidden><summary>SHA-256 and receipt details</summary><dl id="verify-values"></dl></details>
+    </section>
+    <footer><span>WickCheck</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a></footer>
+  </main>
+  <script type="application/json" id="receipts">{"publisher":"f2a10a333759d249a116dccc2805c80ac3a937433fde6a4bfa7e62c549dc1b91","entries":[{"label":"WINSTON · 2026-11-30 20:32 UTC · +1%","digest":"81e0a5a2d32a3aaf3ded038fff2770751f8be28b5557453b678a20edf1e737f9","receipt":"GQyLteKaPVpa8Ltvki6fPf3JzaiHiSo9gJnCX56dFdSQ","signature":"39c4f7e98a5fe06bf0cec62117dc9553d269f6c42f090c06e7386b6a53fe7aab660a86c2e42e4e5393d31f8a36f3c2e1f029305fbd33a8d24f99bff59359690e"},{"label":"WINSTON · 2026-11-30 20:32 UTC · +3%","digest":"6256f19cf0078bc3826d8aed3ec8ba8a5b623ffe93b7fc7594644899ab21e08e","receipt":"5rHiFz68NTT4bja8MN8UYB8QdwfpvE9dnhDNbK6VEj1m","signature":"f633b97b846081f2208f6dd791e02061a434159bdf10587cd7cf9e635338a7900898fac4a05d536176f96ae817f9f7d2bbab59b7c8073038db71f806449d5300"},{"label":"WINSTON · 2026-11-30 20:32 UTC · +5%","digest":"f7420af6b9fda38b1d69418789b7638737fea61d684d6c3b89d25a7879596584","receipt":"5T4zDa4xo6HX3bHzuADCsKu3uLKqc3ppuramuhJEJoiV","signature":"8afe20ef79cc6a72e6fde0d5896496117acb379721ee3fd86043b30b695fc32f8f42bb6472604859df0fbaebb85a1c10e1f68a4fbdb6528c43829f5a7ff2e306"},{"label":"WINSTON · 2026-11-30 20:32 UTC · +10%","digest":"6fd0520088102700f0e458a8d74e3510a53e3cb50f0f05ef66142cf2425f54ce","receipt":"DtKvyESnqC8xbzqCfzUD7z9mxFnXtJRgfTBkaKD9pY1p","signature":"b73748e0d6c500c5fd65555f1e637fe63ed069e7c2d315c66a9e47ef8fbd37601ad5a2f6f5c104a598fe73cef617977aef229f22ac0fda512f8282448f8de60e"},{"label":"WINSTON · 2026-11-30 20:32 UTC · −1%","digest":"4785d2d0e9d9e80a4c7312b285be27a985a54315d96fb0657c96133b6844372a","receipt":"DMvu6AcUGFwxnivJJfTFkVaiqQh5byKFeMAc1HB4iWHi","signature":"2a76aa1b16d6243e8ba2ef95c2499f995d1016b113f2b38d5e67fc8df30d3aa7a883476a1422c167add040689c6ecec75d50b7a975d4fffae6155549a2b10a03"},{"label":"WINSTON · 2026-11-30 20:32 UTC · −3%","digest":"01644140b250ddbc35d0d5f8e22ec3ad81da3e34799e1ac0c8c7b898099c9c6f","receipt":"FvEu7Kb48a4x4Hmve5yAKCbLkSENs9JKmYjr9NsQ6kW","signature":"3d59407ac7a01ce7b8197f23d4b48a1c0fcbf789527a955b508c1c3035bb3c461dcb9c90c18d0564eed49db67afd863f84e3cf5cf1b59cdd0648a231d87ee70f"},{"label":"WINSTON · 2026-11-30 20:32 UTC · −5%","digest":"2836bd48e31a250e9c0523afb87113bc9333d84d702285cbd8798d9663041c12","receipt":"tr4A6b4kTJvCRP5Btf5f7gMfHaFu9zrDscyDCgBMz7r","signature":"7735528940a757b2d85300557cba635947f1d6aca04a5dbf1e1a57c8413e582992869f21732497107076430d53783b82024d97c5433d00aa1b936b39c1953e0e"},{"label":"WINSTON · 2026-11-30 20:32 UTC · −10%","digest":"bfbe69893d7f5d1678345af229bac01c80d7269730f6991dc2cbb33744b57dc7","receipt":"B2LjZE6hQNVpsgx1Bn46Phyv5yxF52WeaXbzTCpQGiKA","signature":"f2f5026b3085a34d04f8c3ee9573dc86d6cbde9a3a3d3843c45b49ceff7acc3187f1fc8df4d86fbaf7e9fea7ec432e092292d217f817084441dfb9f8db9f4f0b"},{"label":"USELESS · 2026-11-23 13:45 UTC · +1%","digest":"9ace2f4d307515676d485afd3ce91951402c19c977c1345159e92d11f3f9923c","receipt":"DnLCJSubuM3j69xDDuPjka7KPWmudfA9Dp3QoZLG6m9x","signature":"93455943f4f9e030f01917f33a95080bf2491be244e0ce827f9f657e2f32fad7e2aff5605bb47fdf5dcae7888d38b0c4b9a1ea5b41a5fe348f1d77a39bc5a00d"},{"label":"USELESS · 2026-11-23 13:45 UTC · +3%","digest":"a579b04dc4a0ddc0dc2de69f5e71c44c8b726a680e8747cbd214fdf61cc3782b","receipt":"GR5mzHh139CVe511kXYHrd1Z4BHEDuNYFS2dZeNY5XMF","signature":"ed465d4a1a35f7f03f15d2de0435b433d245c94ab18b0439f38dd4b26ba2873eb4f2a874265359a210188ecaf7df29f5fddefb0bc0c70b5b4ae88a14f613bf0f"},{"label":"USELESS · 2026-11-23 13:45 UTC · +5%","digest":"d3f68783ba7f5cece0c598c2ff519a264887fcc1970644e1154b9f2cce35dc66","receipt":"6W1esqtiBghfox1xmQgYPXCCVs5RD3J7oA8vN3zyyYFK","signature":"36537b51af411afd5ebeecfa4a840c55aae248b53ace764fe5cc5ec10432b26bd4d2cb7ac3ad433a5548d814b8bbd6f88430c39215c2c3edfc23c1061781f802"},{"label":"USELESS · 2026-11-23 13:45 UTC · +10%","digest":"0658ed637efa47183723c1a40c7081852054a69aad32ac8a0d1efe13b44d86df","receipt":"ArZUb2RxVo7VKhWTWkEQsLtcQshhMjCxYeWKFFTxMMUi","signature":"65095d01d79870a56dd5640e9c8345b7b23a88c3ad91c94bc347a046804e6f706b6530af90da526b9837dfdc6f7b1b04ebdc8e900ff4d39fc4398ee09934d400"},{"label":"USELESS · 2026-11-23 13:45 UTC · −1%","digest":"565a85e023b2e17a1d4df29f3e9f061bc14dbc036865978d45ab194bfc9dfd9c","receipt":"CmLAEAtXkjeCamxm9F9N63AFbZDkAg1LC5qrBh9aDtfD","signature":"144082fdb36dbebedfbe55fffc180af7f35c5f0d84e9b825a88e94b5631fa482b244d7fa144c309d6356da9b55ac56c79bc9637d20d70e20ba9ffae458aca40c"},{"label":"USELESS · 2026-11-23 13:45 UTC · −3%","digest":"473bacec1bf78a5d05642a6fd0856ba2c3edd62f053be44fbbdfd8c2cdfbd7fd","receipt":"edq8S9sSUN6Z4bQK5hfTC8rsoZs5PGwGLEhvdn4J5TJ","signature":"6ae7b7e7ee821bfb3341d442d4dbe2ffce4eea5441a395ad36931eb60fe747d9cb6fcd9d784eee686b100f28f4f6538932e7f68e47bfe0a37e849e52d5f64407"},{"label":"USELESS · 2026-11-23 13:45 UTC · −5%","digest":"e0fa80dceed77341d73334f8452cad8202185414074da1259f7f15fc0fc81ad8","receipt":"ATb8Na3MgqvQGBVRW1XUjYwddzweHQBPi85Xx3gBWkHw","signature":"255f319662f074fbc7b4a7dfa55c5fe7a209f33133955ab1fa15352d26349b619f4bc43a42520cf918e6f84882cc94c1d6a5ff85e8df6f42e62703d054ccd109"},{"label":"USELESS · 2026-11-23 13:45 UTC · −10%","digest":"7234944dcbe05a33f6440b4004b472acd38f9601b880ba1a9cc20b0f7768222e","receipt":"6p5LjoAze1HrMWU8zGwdgntb357wSErTtLRYHtxwgZJB","signature":"14841f4d9578218d8103bcce259cc52520ab3fce15aeba930348c9a47e4c70911595b97f28edcb989151b8704a3953f176b652aee5d9b6527664d25cbd7e550e"}]}</script>
+  <script type="application/json" id="csv-examples">{"original":"\"symbol\",\"mint\",\"event_utc\",\"baseline_utc\",\"interval_seconds\",\"direction\",\"threshold_pct\",\"sampled_pool_count\",\"comparable_pool_count\",\"pool\",\"pool_address\",\"baseline_close_usd\",\"extreme_usd\",\"event_close_usd\",\"extreme_move_pct\",\"close_move_pct\",\"touched\",\"held_at_close\",\"event_volume_usd\",\"source\",\"captured_at\",\"chart_pool\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"PumpSwap · WINSTON / SOL\",\"ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS\",0.0005506160721280362,0.0005826950923205459,0.0005131323052347649,5.826023215873422,-6.807604933942987,true,false,25334.29133465221,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"Meteora 3Ey68w · WINSTON / SOL\",\"3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh\",0.0005492082579045145,0.0005492103088393589,0.0005122648659809656,0.0003734348154556453,-6.726663591058375,false,false,1326.83232065943,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"Meteora 66fcxP · WINSTON / SOL\",\"66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT\",0.0005544298389624865,0.0005544298389624865,0.0005085101263470566,0,-8.28233067350057,false,false,1405.1713815824162,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n","edited":"\"symbol\",\"mint\",\"event_utc\",\"baseline_utc\",\"interval_seconds\",\"direction\",\"threshold_pct\",\"sampled_pool_count\",\"comparable_pool_count\",\"pool\",\"pool_address\",\"baseline_close_usd\",\"extreme_usd\",\"event_close_usd\",\"extreme_move_pct\",\"close_move_pct\",\"touched\",\"held_at_close\",\"event_volume_usd\",\"source\",\"captured_at\",\"chart_pool\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"PumpSwap · WINSTON / SOL\",\"ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS\",0.0005506160721280362,0.0005826950923205459,0.0005131323052347649,9.826023215873422,-6.807604933942987,true,false,25334.29133465221,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"Meteora 3Ey68w · WINSTON / SOL\",\"3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh\",0.0005492082579045145,0.0005492103088393589,0.0005122648659809656,0.0003734348154556453,-6.726663591058375,false,false,1326.83232065943,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n\"WINSTON\",\"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump\",\"2026-11-30T20:32:00.000Z\",\"2026-11-30T20:31:00.000Z\",60,\"up\",5,3,3,\"Meteora 66fcxP · WINSTON / SOL\",\"66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT\",0.0005544298389624865,0.0005544298389624865,0.0005085101263470566,0,-8.28233067350057,false,false,1405.1713815824162,\"https://api.geckoterminal.com/api/v2/networks/solana/pools/66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079\",\"2026-12-01T16:53:08Z\",\"\"\r\n","reference":"f7420af6b9fda38b1d69418789b7638737fea61d684d6c3b89d25a7879596584"}</script>
+  <script type="module">const byId = id => document.getElementById(id);
+const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
+
+const receiptProgram = "5DA2SvWFpwfpUrtCsQRsgh5FJthLJKeUg4dmRW8WzBM2";
+export const isSha256 = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+
+function hexBytes(hex, length) {
+  if (typeof hex !== "string" || hex.length !== length * 2 || !/^[0-9a-f]+$/.test(hex)) {
+    throw new Error("Invalid receipt encoding.");
+  }
+  return Uint8Array.from(hex.match(/../g), pair => parseInt(pair, 16));
+}
+
+export async function fileDigest(bytes) {
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function compareReport(actual, expected, receipts, publisher) {
+  if (!isSha256(actual) || (expected !== null && !isSha256(expected))) throw new Error("Invalid SHA-256 reference.");
+  const entry = receipts.find(receipt => receipt.digest === (expected ?? actual));
+  if (!entry && !expected) return {state: "unknown"};
+  if (entry) {
+    const key = await crypto.subtle.importKey("raw", hexBytes(publisher, 32), "Ed25519", false, ["verify"]);
+    const message = ["wickcheck:litesvm:v1", receiptProgram, entry.receipt, entry.label, entry.digest].join("\n");
+    const valid = await crypto.subtle.verify("Ed25519", key, hexBytes(entry.signature, 64), new TextEncoder().encode(message));
+    if (!valid) throw new Error("The published receipt signature could not be verified.");
+  }
+  return {state: actual === (expected ?? actual) ? "match" : "different", entry};
+}
+
+const receiptCatalog = JSON.parse(byId("receipts").textContent);
+const references = byId("verify-reference");
+for (const entry of receiptCatalog.entries) references.add(new Option(entry.label, entry.digest));
+const fileInput = byId("verify-file");
+const csvExamples = JSON.parse(byId("csv-examples").textContent);
+let referenceBeforeExample = null;
+let verificationRun = 0;
+function useVerificationLink(params) {
+  referenceBeforeExample = null;
+  references.querySelector("[data-link]")?.remove();
+  const expected = params.get("sha256");
+  if (expected !== null && !receiptCatalog.entries.some(entry => entry.digest === expected)) {
+    const valid = isSha256(expected);
+    const option = new Option(valid ? "Original hash from this link" : "Invalid verification link", valid ? expected : "invalid");
+    option.dataset.link = "true";
+    references.add(option);
+    references.value = option.value;
+  } else references.value = expected ?? "";
+  checkFile();
+}
+
+async function checkFile() {
+  const run = ++verificationRun;
+  const status = byId("verify-status");
+  const details = byId("verify-details");
+  const file = fileInput.files[0];
+  const expected = references.value || null;
+  details.hidden = true;
+  status.removeAttribute("data-state");
+  status.textContent = "";
+  if (expected && !isSha256(expected)) {
+    status.textContent = "Invalid verification link. Ask for the original link or choose a recorded report.";
+    return;
+  }
+  if (!file) return;
+  if (!file.size || file.size > 1024 * 1024) {
+    status.textContent = file.size ? "File is too large. Choose a CSV of 1 MiB or less." : "This file is empty. Choose an evidence CSV.";
+    return;
+  }
+  status.textContent = "Checking file…";
+  try {
+    const actual = await fileDigest(await file.arrayBuffer());
+    const {state, entry} = await compareReport(actual, expected, receiptCatalog.entries, receiptCatalog.publisher);
+    if (run !== verificationRun) return;
+    const lines = [["File SHA-256", actual]];
+    if (expected || entry) lines.push(["Reference SHA-256", expected ?? entry.digest]);
+    if (entry) lines.push(["Anchor receipt (local LiteSVM snapshot)", entry.receipt]);
+    byId("verify-values").replaceChildren(...lines.flatMap(([label, value]) => [el("dt",label), el("dd",value)]));
+    details.hidden = false;
+    status.dataset.state = state;
+    if (state === "unknown") status.textContent = "No matching signed receipt. Choose the expected recorded report, or open the original export’s verification link.";
+    else if (entry) status.textContent = (state === "match" ? "Exact match with the signed receipt" : "File differs from the signed receipt") + " · " + entry.label + ".";
+    else status.textContent = state === "match" ? "Exact match with the hash in this link. Its source is the person who shared it." : "File differs from the original hash in this link.";
+  } catch {
+    if (run === verificationRun) status.textContent = "Verification unavailable. The file or receipt could not be verified. Try a current browser.";
+  }
+}
+document.querySelectorAll("[data-csv-example]").forEach(button => button.addEventListener("click", () => {
+  const kind = button.dataset.csvExample;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([csvExamples[kind]], "winston-" + kind + ".csv", {type:"text/csv"}));
+  referenceBeforeExample ??= references.value;
+  references.value = csvExamples.reference;
+  fileInput.files = transfer.files;
+  checkFile();
+}));
+fileInput.addEventListener("change", () => {
+  if (referenceBeforeExample !== null) references.value = referenceBeforeExample;
+  referenceBeforeExample = null;
+  checkFile();
+});
+references.addEventListener("change", () => {
+  referenceBeforeExample = null;
+  checkFile();
+});
+function readReference() {
+  useVerificationLink(new URLSearchParams(location.hash.slice(1)));
+}
+window.addEventListener("hashchange", readReference);
+readReference();
+</script>
+</body></html>
