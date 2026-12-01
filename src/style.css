@@ -85,6 +85,20 @@ th:first-child,td:first-child { text-align:left }.hit,a { color:var(--acid) }a {
 .export,footer { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:16px 0 }.export button:first-child { background:var(--violet); color:var(--ink); border-color:var(--violet) }.export output { color:var(--muted); font-size:14px }
 details { padding:14px 0; border-block:1px solid var(--rule) }summary { font-weight:650 }.method { font-size:14px }.method code { overflow-wrap:anywhere }
 footer { justify-content:space-between; font-size:14px; color:var(--muted) }
+.verify-shortcut { display:inline-block; margin-top:10px; font:14px/1.5 var(--mono) }
+#verify { margin:28px 0; padding:clamp(16px,3vw,34px); border:1px solid var(--rule); border-top:3px solid var(--violet); background:var(--ink); scroll-margin-top:12px }
+#verify h2 { font:900 clamp(28px,4vw,48px)/1 var(--heavy); letter-spacing:-.06em }
+#verify h2 em { color:var(--violet); font-style:normal }
+.verify-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px }
+.verify-fields label { display:grid; gap:5px; font-size:14px; color:var(--muted) }
+.verify-fields input,.verify-fields select { width:100%; min-width:0; border:1px solid var(--rule); padding:10px; color:var(--paper); background:var(--ink) }
+#verify-size { display:block; margin-top:8px; color:var(--muted) }
+#verify-status { margin-bottom:0; font-weight:650 }
+#verify-status:empty { margin:0 }
+#verify-status[data-state=match] { color:var(--acid) }
+#verify-status[data-state=different] { color:#ffb5a8 }
+#verify-details { margin-top:12px; font-size:14px }
+#verify-values dd { margin:0 0 8px; font-family:var(--mono); overflow-wrap:anywhere }
 @media (hover:hover) and (pointer:fine) {
  .case-switch button:hover { transform:translateY(-2px); box-shadow:0 4px 26px -9px var(--tint) }
  #lookup-form button:hover { box-shadow:0 0 17px -5px var(--acid) }

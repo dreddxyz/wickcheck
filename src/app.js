@@ -32,6 +32,12 @@ function openCase() {
   byId("lookup-status").textContent = "";
   const [id, query] = location.hash.slice(1).split("?");
   const params = new URLSearchParams(query);
+  if (id === "verify") {
+    if (!current || byId("replay").hidden) { setRule(defaultRule); renderCase(cases[0]); }
+    useVerificationLink(params);
+    byId("verify").scrollIntoView({block:"start"});
+    return;
+  }
   const side = params.get("side") ?? defaultRule.side;
   const threshold = Number(params.get("threshold") ?? defaultRule.threshold);
   if (!["up","down"].includes(side) || !thresholds.includes(threshold)) {
@@ -53,6 +59,7 @@ function openCase() {
 }
 function renderCase(example, inspectTime = example.event) {
   current = example;
+  byId("csv-reference").hidden = true;
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
   byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
   byId("replay").hidden = false;
@@ -249,9 +256,19 @@ byId("copy-link").addEventListener("click", async () => {
     byId("feedback").textContent = "Use the Replay link’s context menu to copy its address.";
   }
 });
-byId("csv").addEventListener("click", () => {
-  save(new Blob([evidenceCSV(current, report)], { type:"text/csv;charset=utf-8" }), "csv");
+byId("csv").addEventListener("click", async () => {
+  const exportedReport = report;
+  const bytes = new TextEncoder().encode(evidenceCSV(current, report));
+  save(new Blob([bytes], { type:"text/csv;charset=utf-8" }), "csv");
   byId("feedback").textContent = "Saved event-candle evidence.";
+  try {
+    const digest = await fileDigest(bytes);
+    if (report !== exportedReport) return;
+    byId("csv-verify-link").href = "https://dreddxyz.github.io/wickcheck/#verify?sha256=" + digest;
+    byId("csv-reference").hidden = false;
+  } catch {
+    if (report === exportedReport) byId("feedback").textContent = "CSV saved. This browser could not generate a verification link.";
+  }
 });
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
@@ -280,4 +297,60 @@ byId("card").addEventListener("click", () => {
   paintSpikeCard(sheet, current, report);
   sheet.toBlob(blob => { if(blob){save(blob,"png");byId("feedback").textContent="Saved spike card."; } }, "image/png");
 });
+const receiptCatalog = JSON.parse(byId("receipts").textContent);
+const references = byId("verify-reference");
+for (const entry of receiptCatalog.entries) references.add(new Option(entry.label, entry.digest));
+const fileInput = byId("verify-file");
+let verificationRun = 0;
+function useVerificationLink(params) {
+  references.querySelector("[data-link]")?.remove();
+  const expected = params.get("sha256");
+  if (expected !== null && !receiptCatalog.entries.some(entry => entry.digest === expected)) {
+    const valid = isSha256(expected);
+    const option = new Option(valid ? "Original hash from this link" : "Invalid verification link", valid ? expected : "invalid");
+    option.dataset.link = "true";
+    references.add(option);
+    references.value = option.value;
+  } else references.value = expected ?? "";
+  checkFile();
+}
+
+async function checkFile() {
+  const run = ++verificationRun;
+  const status = byId("verify-status");
+  const details = byId("verify-details");
+  const file = fileInput.files[0];
+  const expected = references.value || null;
+  details.hidden = true;
+  status.removeAttribute("data-state");
+  status.textContent = "";
+  if (expected && !isSha256(expected)) {
+    status.textContent = "Invalid verification link. Ask for the original link or choose a recorded report.";
+    return;
+  }
+  if (!file) return;
+  if (!file.size || file.size > 1024 * 1024) {
+    status.textContent = file.size ? "File is too large. Choose a CSV of 1 MiB or less." : "This file is empty. Choose an evidence CSV.";
+    return;
+  }
+  status.textContent = "Checking file…";
+  try {
+    const actual = await fileDigest(await file.arrayBuffer());
+    const {state, entry} = await compareReport(actual, expected, receiptCatalog.entries, receiptCatalog.publisher);
+    if (run !== verificationRun) return;
+    const lines = [["File SHA-256", actual]];
+    if (expected || entry) lines.push(["Reference SHA-256", expected ?? entry.digest]);
+    if (entry) lines.push(["Anchor receipt (local LiteSVM snapshot)", entry.receipt]);
+    byId("verify-values").replaceChildren(...lines.flatMap(([label, value]) => [el("dt",label), el("dd",value)]));
+    details.hidden = false;
+    status.dataset.state = state;
+    if (state === "unknown") status.textContent = "No matching signed receipt. Choose the expected recorded report, or open the original export’s verification link.";
+    else if (entry) status.textContent = (state === "match" ? "Exact match with the signed receipt" : "File differs from the signed receipt") + " · " + entry.label + ".";
+    else status.textContent = state === "match" ? "Exact match with the hash in this link. Its source is the person who shared it." : "File differs from the original hash in this link.";
+  } catch {
+    if (run === verificationRun) status.textContent = "Verification unavailable. The file or receipt could not be verified. Try a current browser.";
+  }
+}
+fileInput.addEventListener("change", checkFile);
+references.addEventListener("change", checkFile);
 openCase();

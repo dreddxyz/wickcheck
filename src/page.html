@@ -12,7 +12,7 @@
     <header class="mast">
       <h1>WickCheck</h1>
       <div class="mast-strip">
-        <div><p class="pitch">One pool <em>or the whole move?</em></p><p class="deck">Check where a Solana wick appeared and whether it held at close.</p></div>
+        <div><p class="pitch">One pool <em>or the whole move?</em></p><p class="deck">Check where a Solana wick appeared and whether it held at close.</p><a class="verify-shortcut" href="#verify">Verify a CSV ↓</a></div>
         <svg class="signal" viewBox="0 0 400 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
           <defs>
             <path id="signal-wave" d="M-16 78 C40 78 52 96 99 68 S170 14 219 31 S304 86 417 34"/>
@@ -58,10 +58,23 @@
     <div class="controls"><div class="time"><label for="scrub">Inspect interval</label><output id="selected-time" for="scrub"></output></div><input id="scrub" type="range" min="0" max="0" value="0" step="1"><button id="jump" type="button">Jump to spike</button></div></section>
     <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><a id="share-link" href="#isolated">Replay link</a><button type="button" id="copy-link">Copy replay link</button><button type="button" id="csv">Download evidence (.csv)</button><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
+    <p id="csv-reference" hidden>Share this <a id="csv-verify-link">verification link</a> with the original CSV.</p>
     <details><summary>Method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul></div></details>
     </div>
+    <section id="verify" aria-labelledby="verify-title">
+      <h2 id="verify-title">Verify a <em>CSV.</em></h2>
+      <p>Choose an evidence file to check its exact bytes. The file stays in your browser.</p>
+      <div class="verify-fields">
+        <label>Evidence CSV <input id="verify-file" type="file" accept=".csv,text/csv" aria-describedby="verify-size"></label>
+        <label>Compare with <select id="verify-reference"><option value="">Find a signed recorded report</option></select></label>
+      </div>
+      <small id="verify-size">Up to 1 MiB. For live exports, open the verification link saved with the original CSV.</small>
+      <p id="verify-status" role="status"></p>
+      <details id="verify-details" hidden><summary>SHA-256 and receipt details</summary><dl id="verify-values"></dl></details>
+    </section>
     <footer><span>WickCheck</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a></footer>
   </main>
   <script type="application/json" id="cases">WICKCHECK_DATA</script>
+  <script type="application/json" id="receipts">WICKCHECK_RECEIPTS</script>
   <script type="module">/* WICKCHECK_JS */</script>
 </body></html>

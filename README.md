@@ -41,6 +41,12 @@ Run `node recheck.mjs` to compare the event and baseline bars against the public
 
 ## How Solana is used
 
-This branch includes an [Anchor report verifier](anchor/README.md). Run the compiled program locally to register a SHA-256 receipt, verify an exported CSV as an independent reader and reject an edited copy.
+### Verify an exported CSV
+
+Open [Verify a CSV](https://dreddxyz.github.io/wickcheck/#verify) and choose a file (up to 1 MiB). The browser hashes the original bytes locally. Both recorded cases have signed reference receipts for all eight direction/threshold combinations. Select a specific original to check an edited copy. With automatic matching, an unknown file has no verdict about edits.
+
+After downloading a live CSV, share the verification link shown below the export buttons through a trusted channel. Its SHA-256 fragment lets a reader compare an exact copy without repeating the market lookup. Anyone can create such a link. Only recorded receipts carry the fixture publisher’s Ed25519 signature. The comparison covers file integrity, including line endings, and does not attest to the accuracy of market prices.
+
+The [Anchor report verifier](anchor/README.md) registers exact CSV digests. The public site checks a signed snapshot of local LiteSVM receipts offline, without a wallet, RPC or transaction fee.
 
 The records identify a Solana mainnet token by mint and a DEX pool by its on-chain address. The replay compares observations for that mint in independently addressed pools. An isolated finding applies to the sampled pools only. Shared highs in one aggregate interval do not establish that the trades occurred in the same second.

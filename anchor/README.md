@@ -21,3 +21,7 @@ To try a downloaded report, add `--csv /path/to/report.csv`. The output includes
 - `verify_report(expected_publisher, file_digest)` checks the program-owned receipt and its PDA, then compares the expected signer identity and SHA-256 digest. Readers obtain the publisher’s public key independently. The report bytes stay off-chain.
 
 The included program ID identifies the local fixture. No public deployment is configured.
+
+## Browser fixtures
+
+`publish-fixtures.py` registers every recorded CSV variant with the compiled program in LiteSVM and reads the publisher and digest back from the program-owned account. The same temporary issuer signs a UTF-8 message containing five LF-separated fields: the domain `wickcheck:litesvm:v1`, program ID, receipt address, replay label and lowercase digest. Only public receipt data and the pinned public key are shipped with the site. Updating the fixtures rotates the temporary publisher and requires reviewing both files together. Run `node --test verify-report.test.mjs` to check the published signatures against the current exports.
