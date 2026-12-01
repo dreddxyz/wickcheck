@@ -52,6 +52,7 @@
     <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
     <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div>
       <figure class="moves"><figcaption id="moves-caption"></figcaption><ul id="pool-moves"></ul></figure>
+      <div class="volume-share"><strong id="volume-share"></strong><div><span id="volume-caption"></span><small id="volume-amounts"></small></div></div>
     </section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>

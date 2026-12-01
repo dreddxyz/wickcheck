@@ -50,6 +50,9 @@ h2 { margin: 0; font: 800 24px/1.15 Arial,sans-serif; letter-spacing: -.045em }
 #lookup-status { color: var(--violet); margin: 10px 0 }
 .summary { display: grid; grid-template-columns:minmax(0,1fr) auto; align-items: center; gap: 20px; margin: 24px 0; padding: 22px; background: var(--grain) var(--paper); color: var(--ink) }
 .moves { grid-column:1/-1; margin:0; padding:16px clamp(12px,2.5vw,32px); background:var(--ink); color:var(--paper) }
+.volume-share { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; border-top:1px solid var(--ink); padding-top:12px }
+.volume-share strong { font:900 clamp(30px,4vw,48px)/1 var(--heavy); letter-spacing:-.05em }
+.volume-share small { display:block; font:13px/1.5 var(--mono) }
 .moves figcaption { color:var(--muted); font:13px/1.35 var(--mono) }
 .moves ul { list-style:none; margin:10px 0 0; padding:0 }
 .moves li { display:grid; grid-template-columns:minmax(62px,1fr) minmax(50px,3fr) minmax(8ch,auto); align-items:center; gap:12px; font:14px/1.6 var(--mono) }
@@ -138,5 +141,6 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
  .controls { gap:8px }.time { min-width:78px }#chart { height:195px }
  .mast-strip { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:8px }.pitch em { display:block }.deck { font-size:14px }
  .signal { height:56px }.moves { margin-top:14px }.moves li { grid-template-columns:1fr auto; gap:1px 8px; margin-top:9px; font-size:12px }
+ .volume-share { margin-top:14px }
  .moves strong { grid-column:2; grid-row:auto }.move-track { grid-column:1/-1; grid-row:2; margin-block:3px }
 }

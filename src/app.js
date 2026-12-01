@@ -77,6 +77,9 @@ function renderCase(example, inspectTime = example.event) {
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
   byId("close-count").textContent = report.held + " / " + pools.length;
+  byId("volume-share").textContent = volumeShareText(report.volume);
+  byId("volume-caption").textContent = volumeShareCaption(report.label);
+  byId("volume-amounts").textContent = dollars.format(report.volume.touched) + " of " + dollars.format(report.volume.total) + " traded during the event candle";
   const extreme = report.side === "down" ? "low" : "high";
   renderPoolMoves(extreme);
   checkpoints = analyzeCloses(example, report);

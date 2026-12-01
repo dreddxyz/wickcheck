@@ -2,6 +2,18 @@ export const defaultRule = { side: "up", threshold: 5 };
 export const thresholds = [1, 3, 5, 10];
 export const changePct = (value, baseline) => 100 * ((value - baseline) / baseline);
 
+const shareFormat = new Intl.NumberFormat("en-US", {style:"percent", maximumFractionDigits:2});
+export function volumeShareText(volume) {
+  if (!(volume.total > 0)) return "Unavailable";
+  const fraction = volume.touched / volume.total;
+  const rounded = shareFormat.format(fraction);
+  if (fraction > 0 && rounded === "0%") return "<0.01%";
+  if (fraction < 1 && rounded === "100%") return ">99.99%";
+  return rounded;
+}
+
+export const volumeShareCaption = label => "of sampled candle volume in pools that touched " + label;
+
 function meetsLevel(price, baseline, side, threshold) {
   const sign = side === "down" ? -1 : 1;
   const boundary = baseline * (100 + sign * threshold) / 100;
@@ -23,7 +35,10 @@ export function analyzeEvent(example, rule = defaultRule) {
       change: changePct(extreme, baseline), closeChange: changePct(close, baseline),
       touched: meets(extreme), held: meets(close), source: pool.source };
   });
-  return { ...rule, label, priceIndex, rows, touched: rows.filter(r => r.touched).length,
+  const touched = rows.filter(row => row.touched);
+  const sumVolume = subset => subset.reduce((sum, row) => sum + row.volume, 0);
+  const volume = {touched: sumVolume(touched), total: sumVolume(rows)};
+  return { ...rule, label, priceIndex, rows, volume, touched: touched.length,
     held: rows.filter(r => r.held).length };
 }
 

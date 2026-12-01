@@ -57,6 +57,9 @@ h2 { margin: 0; font: 800 24px/1.15 Arial,sans-serif; letter-spacing: -.045em }
 #lookup-status { color: var(--violet); margin: 10px 0 }
 .summary { display: grid; grid-template-columns:minmax(0,1fr) auto; align-items: center; gap: 20px; margin: 24px 0; padding: 22px; background: var(--grain) var(--paper); color: var(--ink) }
 .moves { grid-column:1/-1; margin:0; padding:16px clamp(12px,2.5vw,32px); background:var(--ink); color:var(--paper) }
+.volume-share { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; border-top:1px solid var(--ink); padding-top:12px }
+.volume-share strong { font:900 clamp(30px,4vw,48px)/1 var(--heavy); letter-spacing:-.05em }
+.volume-share small { display:block; font:13px/1.5 var(--mono) }
 .moves figcaption { color:var(--muted); font:13px/1.35 var(--mono) }
 .moves ul { list-style:none; margin:10px 0 0; padding:0 }
 .moves li { display:grid; grid-template-columns:minmax(62px,1fr) minmax(50px,3fr) minmax(8ch,auto); align-items:center; gap:12px; font:14px/1.6 var(--mono) }
@@ -145,6 +148,7 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
  .controls { gap:8px }.time { min-width:78px }#chart { height:195px }
  .mast-strip { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:8px }.pitch em { display:block }.deck { font-size:14px }
  .signal { height:56px }.moves { margin-top:14px }.moves li { grid-template-columns:1fr auto; gap:1px 8px; margin-top:9px; font-size:12px }
+ .volume-share { margin-top:14px }
  .moves strong { grid-column:2; grid-row:auto }.move-track { grid-column:1/-1; grid-row:2; margin-block:3px }
 }
 </style>
@@ -194,6 +198,7 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
     <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
     <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div>
       <figure class="moves"><figcaption id="moves-caption"></figcaption><ul id="pool-moves"></ul></figure>
+      <div class="volume-share"><strong id="volume-share"></strong><div><span id="volume-caption"></span><small id="volume-amounts"></small></div></div>
     </section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
@@ -348,6 +353,18 @@ export const defaultRule = { side: "up", threshold: 5 };
 export const thresholds = [1, 3, 5, 10];
 export const changePct = (value, baseline) => 100 * ((value - baseline) / baseline);
 
+const shareFormat = new Intl.NumberFormat("en-US", {style:"percent", maximumFractionDigits:2});
+export function volumeShareText(volume) {
+  if (!(volume.total > 0)) return "Unavailable";
+  const fraction = volume.touched / volume.total;
+  const rounded = shareFormat.format(fraction);
+  if (fraction > 0 && rounded === "0%") return "<0.01%";
+  if (fraction < 1 && rounded === "100%") return ">99.99%";
+  return rounded;
+}
+
+export const volumeShareCaption = label => "of sampled candle volume in pools that touched " + label;
+
 function meetsLevel(price, baseline, side, threshold) {
   const sign = side === "down" ? -1 : 1;
   const boundary = baseline * (100 + sign * threshold) / 100;
@@ -369,7 +386,10 @@ export function analyzeEvent(example, rule = defaultRule) {
       change: changePct(extreme, baseline), closeChange: changePct(close, baseline),
       touched: meets(extreme), held: meets(close), source: pool.source };
   });
-  return { ...rule, label, priceIndex, rows, touched: rows.filter(r => r.touched).length,
+  const touched = rows.filter(row => row.touched);
+  const sumVolume = subset => subset.reduce((sum, row) => sum + row.volume, 0);
+  const volume = {touched: sumVolume(touched), total: sumVolume(rows)};
+  return { ...rule, label, priceIndex, rows, volume, touched: touched.length,
     held: rows.filter(r => r.held).length };
 }
 
@@ -422,7 +442,6 @@ export function evidenceCSV(example, report) {
 }
 
 
-
 export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
   const ink = "#181618", acid = "#e2ff27", violet = "#c298f1";
   const utc = new Date(example.event * 1000).toISOString().slice(0,16).replace("T"," ") + " UTC";
@@ -449,6 +468,8 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
     box(x,410,58,58,ink);
     box(x+5,415,48,48,row.touched ? (paper === acid ? violet : acid) : paper);
   });
+  text(volumeShareText(report.volume),322,446,"bold 54px Arial",ink,800);
+  text(volumeShareCaption(report.label),324,480,"28px Arial",ink,804);
   text(report.held + " / " + report.rows.length + " still met " + report.label + " at the close",32,570,"italic bold 42px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana",33,612,"24px Consolas, monospace","#f0ece4",1120);
   text("On-chain data provided by " + (example.provider || "GeckoTerminal"),33,650,"20px Arial","#ccc6cc",1100);
@@ -570,6 +591,9 @@ function renderCase(example, inspectTime = example.event) {
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
   byId("close-count").textContent = report.held + " / " + pools.length;
+  byId("volume-share").textContent = volumeShareText(report.volume);
+  byId("volume-caption").textContent = volumeShareCaption(report.label);
+  byId("volume-amounts").textContent = dollars.format(report.volume.touched) + " of " + dollars.format(report.volume.total) + " traded during the event candle";
   const extreme = report.side === "down" ? "low" : "high";
   renderPoolMoves(extreme);
   checkpoints = analyzeCloses(example, report);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { analyzeEvent, analyzeCloses } from "./src/evidence.mjs";
+import { analyzeEvent, analyzeCloses, volumeShareText } from "./src/evidence.mjs";
 
 const cases = JSON.parse(await readFile(new URL("data/cases.json", import.meta.url), "utf8"));
 test("the same WINSTON candle has one upward touch, but three downward closes", () => {
@@ -16,6 +16,26 @@ test("the same WINSTON candle has one upward touch, but three downward closes", 
 test("all three USELESS pools hold +5% at close", () => {
   const report = analyzeEvent(cases.find(c => c.id === "shared"));
   assert.deepEqual([report.touched, report.held], [3, 3]);
+});
+
+test("event volume is weighted by whole-candle USD volume in touched pools", () => {
+  const winston = cases.find(c => c.id === "isolated");
+  const up = analyzeEvent(winston);
+  assert.equal(up.volume.touched.toFixed(2), "25334.29");
+  assert.equal(up.volume.total.toFixed(2), "28066.30");
+  assert.equal(volumeShareText(up.volume), "90.27%");
+  assert.equal(volumeShareText(analyzeEvent(winston, {side:"up", threshold:10}).volume), "0%");
+  assert.equal(volumeShareText(analyzeEvent(winston, {side:"down", threshold:5}).volume), "100%");
+  const shared = analyzeEvent(cases.find(c => c.id === "shared"));
+  assert.equal(shared.volume.total.toFixed(2), "44286.00");
+  assert.equal(shared.volume.touched, shared.volume.total);
+  assert.equal(volumeShareText(shared.volume), "100%");
+});
+
+test("rounding distinguishes a small nonzero volume share from none or all", () => {
+  assert.equal(volumeShareText({touched:1,total:100000}), "<0.01%");
+  assert.equal(volumeShareText({touched:99999,total:100000}), ">99.99%");
+  assert.equal(volumeShareText({touched:0,total:0}), "Unavailable");
 });
 
 test("post-spike closes keep the pre-event baseline across both replay intervals", () => {

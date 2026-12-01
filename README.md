@@ -27,6 +27,8 @@ Select a case to see its event verdict. Drag the interval slider, use the arrow 
 
 ## Reproduce the numbers
 
+The replay and its PNG card show the share of event-candle USD volume in pools whose high or low touched the selected level. The denominator is the total event-candle volume of the comparable pools. At +5%, WINSTON’s one qualifying pool accounted for 90.27% of the sample’s volume. All three USELESS pools qualified, accounting for 100%.
+
 **Did the move last?** compares the event close and the next three candle closes against the same pre-spike baseline. Each count is a separate observation. A pool can fall back and later cross the level again. Only pools with a traded candle at that time enter its denominator. Each checkpoint shows its closing time in UTC and opens the corresponding interval in the evidence table. Copying the findings includes the follow-up counts.
 
 Run `node build.mjs` with Node.js 20 or later from this directory. No packages, API key, or network access are required. The build compares every plotted OHLCV row with the saved provider response, verifies mint orientation and adjacent baseline and event bars with positive volume, and checks that the two case labels follow the stated threshold. It then generates a self-contained `index.html`. Keep the sibling `data/` folder to use the saved-response links.

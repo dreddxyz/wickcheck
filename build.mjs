@@ -16,6 +16,6 @@ const page = (await read("src/page.html"))
   .replace("WICKCHECK_DATA", () => JSON.stringify(cases).replaceAll("<", "\\u003c"))
   .replace("WICKCHECK_RECEIPTS", () => JSON.stringify({publisher:publisher.trim(), entries:JSON.parse(receipts)}).replaceAll("<", "\\u003c"))
   .replace("WICKCHECK_CSV_EXAMPLES", () => JSON.stringify({original, edited, reference}).replaceAll("<", "\\u003c"))
-  .replace("/* WICKCHECK_JS */", () => [lookup, evidence, replay, card.replace('import { analyzeEvent } from "./evidence.mjs";', ''), verifier, js].join("\n"));
+  .replace("/* WICKCHECK_JS */", () => [lookup, evidence, replay, card.replace(/^import [^\n]+ from "\.\/evidence\.mjs";\r?\n/m, ""), verifier, js].join("\n"));
 await writeFile(local("index.html"), page);
 console.log("Verified snapshots and built index.html.");

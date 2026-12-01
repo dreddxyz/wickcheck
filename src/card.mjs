@@ -1,4 +1,4 @@
-import { analyzeEvent } from "./evidence.mjs";
+import { analyzeEvent, volumeShareCaption, volumeShareText } from "./evidence.mjs";
 
 export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
   const ink = "#181618", acid = "#e2ff27", violet = "#c298f1";
@@ -26,6 +26,8 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
     box(x,410,58,58,ink);
     box(x+5,415,48,48,row.touched ? (paper === acid ? violet : acid) : paper);
   });
+  text(volumeShareText(report.volume),322,446,"bold 54px Arial",ink,800);
+  text(volumeShareCaption(report.label),324,480,"28px Arial",ink,804);
   text(report.held + " / " + report.rows.length + " still met " + report.label + " at the close",32,570,"italic bold 42px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana",33,612,"24px Consolas, monospace","#f0ece4",1120);
   text("On-chain data provided by " + (example.provider || "GeckoTerminal"),33,650,"20px Arial","#ccc6cc",1100);
