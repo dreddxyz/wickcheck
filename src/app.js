@@ -30,12 +30,30 @@ let pendingLookup;
 function openCase() {
   pendingLookup?.abort();
   byId("lookup-status").textContent = "";
-  setRule(defaultRule);
-  renderCase(cases.find(c => "#" + c.id === location.hash) || cases[0]);
+  const [id, query] = location.hash.slice(1).split("?");
+  const params = new URLSearchParams(query);
+  const side = params.get("side") ?? defaultRule.side;
+  const threshold = Number(params.get("threshold") ?? defaultRule.threshold);
+  if (!["up","down"].includes(side) || !thresholds.includes(threshold)) {
+    byId("replay").hidden = true;
+    setRule(defaultRule);
+    byId("lookup-status").textContent = "This link has an unsupported rule. Open a recorded case or start a new search.";
+    return;
+  }
+  setRule({ side, threshold });
+  if (id === "lookup") {
+    byId("lookup-mint").value = params.get("mint") ?? "";
+    byId("lookup-time").value = params.get("time") ?? "";
+    byId("lookup-minutes").value = params.get("minutes") ?? "";
+    runLookup();
+    return;
+  }
+  renderCase(cases.find(c => c.id === id) || cases[0]);
 }
 function renderCase(example, inspectTime = example.event) {
   current = example;
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
+  byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
   byId("replay").hidden = false;
   byId("feedback").textContent = "";
   pools = current.pools.map((p, i) => {
@@ -96,6 +114,7 @@ function inspect(index) {
   drawChart();
 }
 function drawChart() {
+  if (!pools || byId("replay").hidden) return;
   const canvas = byId("chart"), w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   const scale = window.devicePixelRatio || 1;
@@ -131,13 +150,19 @@ function drawChart() {
     times.forEach((t,i)=>{const b=p.bars.get(t);if(!b)return;c.beginPath();c.arc(x(i),y(move(p,b)),i===selected?4:2.4,0,Math.PI*2);c.fill();});
   }
 }
-for (const id of ["side","threshold"]) byId(id).addEventListener("change", () => renderCase(current, times[selected]));
+for (const id of ["side","threshold"]) byId(id).addEventListener("change", () => {
+  renderCase(current, times[selected]);
+  history.replaceState(null, "", replayHash(current, report));
+});
 document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => {
   if (location.hash === "#" + b.dataset.case) openCase();
   else location.hash = b.dataset.case;
 }));
-byId("lookup-form").addEventListener("submit", async e => {
+byId("lookup-form").addEventListener("submit", e => {
   e.preventDefault();
+  runLookup();
+});
+async function runLookup() {
   pendingLookup?.abort();
   const controller = new AbortController();
   pendingLookup = controller;
@@ -151,6 +176,7 @@ byId("lookup-form").addEventListener("submit", async e => {
       time: byId("lookup-time").value,
       minutes: Number(byId("lookup-minutes").value)
     };
+    lookupWindow(input);
     let result;
     const endpoint = document.documentElement.dataset.lookup || (location.origin === "https://dreddxyz.github.io"
       ? "https://wickcheck-lookup.don-rail-a217ad.workers.dev/lookup" : "");
@@ -162,14 +188,14 @@ byId("lookup-form").addEventListener("submit", async e => {
       if (!response.ok) throw new Error(result.error);
     } else result = await lookupSpike(input, controller.signal);
     if (controller.signal.aborted) return;
-    history.replaceState(null, "", location.href.split("#")[0]);
     renderCase(result);
+    history.replaceState(null, "", replayHash(result, report));
     status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
   } catch (error) {
     if (controller.signal.aborted) return;
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
   }
-});
+}
 byId("scrub").addEventListener("input", e => inspect(Number(e.target.value)));
 byId("jump").addEventListener("click", () => inspect(times.indexOf(current.event)));
 byId("chart").addEventListener("click", e => {
@@ -183,6 +209,19 @@ const masthead = document.querySelector(".mast h1");
 new ResizeObserver(() => {
   masthead.style.setProperty("--fit", masthead.parentElement.clientWidth / masthead.offsetWidth);
 }).observe(masthead.parentElement);
+byId("copy-link").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(byId("share-link").href);
+    byId("feedback").textContent = "Replay link copied.";
+  } catch {
+    byId("share-link").focus();
+    byId("feedback").textContent = "Use the Replay link’s context menu to copy its address.";
+  }
+});
+byId("csv").addEventListener("click", () => {
+  save(new Blob([evidenceCSV(current, report)], { type:"text/csv;charset=utf-8" }), "csv");
+  byId("feedback").textContent = "Saved event-candle evidence.";
+});
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
@@ -190,7 +229,7 @@ byId("copy").addEventListener("click", async () => {
     lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
   }
   if (current.skipped?.length) lines.push("Excluded for missing traded candles: " + current.skipped.join(", "));
-  lines.push("Solana mint " + current.mint, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
+  lines.push("Solana mint " + current.mint, byId("share-link").href, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
     byId("feedback").textContent = "Copied findings and source links.";
