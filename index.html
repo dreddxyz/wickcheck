@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131711">
+  <title>WickCheck | Solana pool evidence</title>
+  <style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#111510;--panel:#1b201b;--stroke:#383e34;--muted:#b1bbac;--lime:#d8fa82;--mono:"IBM Plex Mono",Consolas,monospace;font:16px/1.5 "Inter","Segoe UI",sans-serif;background:var(--bg);color:#eff1e9}
+body{margin:0}.mast{border-bottom:1px solid var(--stroke)}.mast-in,main{max-width:1180px;margin:auto;padding:0 40px}.mast-in{height:66px;display:flex;align-items:center;justify-content:space-between}.wordmark{display:flex;gap:12px;align-items:center;font-size:23px;font-weight:720;letter-spacing:-1px}.mark{display:flex;align-items:center;gap:3px;background:var(--lime);padding:7px 6px;border-radius:6px;height:29px}.mark i{width:3px;background:#1a2215;position:relative;height:9px}.mark i:nth-child(2){height:18px}.mark i:nth-child(3){height:12px}.network,.meta,.time output,.section-head span{font:13px/1.6 var(--mono);color:var(--muted)}.network{display:flex;align-items:center;gap:8px}.network:before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid #aa90f4}
+main{padding-bottom:30px}.intro{margin:38px 0 23px}.intro h1{margin:0;font:650 clamp(38px,5.2vw,65px)/1.07 "Inter","Segoe UI",sans-serif;letter-spacing:-.061em}.intro h1 span{color:var(--lime)}p{margin:5px 0;color:var(--muted)}.intro p{margin-top:10px;font-size:17px}
+button,input{font:inherit}button{cursor:pointer}.case-switch{display:inline-flex;gap:4px;padding:4px;background:#20251e;border:1px solid var(--stroke);border-radius:8px}.case-switch button,#jump{font-size:14px;font-weight:620;border:0;border-radius:5px;background:transparent;color:var(--muted);padding:8px 14px}.case-switch [aria-pressed=true]{color:#1b2314;background:var(--lime)}button:hover{filter:brightness(1.13)}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:23px 26px;background:#20281c;border:1px solid #475238;border-radius:12px;margin:17px 0}.meta{color:var(--lime)}.summary h2{margin:3px 0 5px;font-size:clamp(23px,3vw,34px);line-height:1.18;letter-spacing:-.045em}.summary p{max-width:720px;color:#c6cebd}.count{min-width:170px;padding-left:28px;border-left:1px solid #4a5441}.count div{line-height:1.13}.count strong{font:600 44px/1 var(--mono);color:var(--lime)}.count span{font:24px var(--mono);color:#b4bfab}.count small{font-size:13px;color:var(--muted)}
+.plot,.evidence,details{border:1px solid var(--stroke);border-radius:12px;background:var(--panel)}.plot{padding:21px 24px 12px}.plot-head,.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}h2{font-size:20px;letter-spacing:-.03em;margin:0}.plot p{font-size:14px}.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.legend span,.pool-name{display:inline-flex;align-items:center;gap:7px}.legend span{font-size:13px;color:#c8cebf}.swatch{width:12px;height:3px;display:inline-block;background:var(--pool-color);flex:none}
+canvas{display:block;width:100%;height:230px;margin:12px 0 0}.controls{border-top:1px solid var(--stroke);display:flex;align-items:center;gap:18px;padding:12px 0 0}.time{display:flex;flex-direction:column;min-width:125px}.time label{font-size:13px;color:var(--muted)}.time output{color:#e6eadf}.controls input{accent-color:var(--lime);width:100%;flex:1;min-width:65px}#jump{border:1px solid var(--stroke);color:#e2e8d8;font-size:13px;padding:6px 12px;white-space:nowrap}#jump:disabled{opacity:.55;cursor:default}
+.evidence{margin:16px 0;overflow:hidden}.section-head{align-items:center;padding:17px 22px 10px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font:14px var(--mono)}th,td{padding:11px 15px;border-top:1px solid var(--stroke)}th{font:13px "Segoe UI",sans-serif;color:var(--muted);background:#191d18}th:first-child,td:first-child{text-align:left;padding-left:22px}th:last-child,td:last-child{padding-right:22px}.pool-name{font:600 14px "Segoe UI",sans-serif}.hit{color:var(--lime)}a{color:#dbe5cc;text-underline-offset:3px}.source{font-size:13px}details{padding:13px 22px}summary{cursor:pointer;font-weight:600}.method p,.method li{font-size:14px}.method{margin:13px 0 0}.method p{margin:8px 0}.method ul{padding-left:19px}.method code{overflow-wrap:anywhere}footer{display:flex;justify-content:space-between;gap:12px;margin:22px 1px;color:var(--muted);font-size:13px}
+@media(max-width:700px){.mast-in,main{padding-left:16px;padding-right:16px}.mast-in{height:54px}.intro{margin:24px 0 15px}.summary{padding:15px;align-items:flex-start;gap:12px}.count{min-width:auto;padding-left:12px}.count small{display:block;max-width:80px}.count strong{font-size:32px}.plot{padding:14px 12px 10px}.controls{gap:7px}.time{min-width:85px}.time output{font-size:12px}.legend{gap:8px}.section-head{padding:12px}.plot-head{display:block}.legend{margin-top:10px}.summary p{font-size:14px}canvas{height:200px}footer{flex-wrap:wrap}}
+.export{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}.export button{background:#242c20;color:#e3ecd9;border:1px solid #49573d;border-radius:6px;padding:8px 13px;font-size:14px}.export output{font-size:13px;color:#c5d2b5}
+</style>
+</head>
+<body>
+  <header class="mast"><div class="mast-in"><div class="wordmark"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> WickCheck</div><span class="network">Solana mainnet</span></div></header>
+  <main>
+    <div class="intro"><h1>Price spike replay<span>.</span></h1><p>Trace a token’s high across pools trading the same Solana mint.</p></div>
+    <div class="case-switch" role="group" aria-label="Select evidence case"><button data-case="isolated" aria-pressed="true">Single-pool spike</button><button data-case="shared" aria-pressed="false">Cross-pool spike</button></div>
+    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>Pools above threshold</small></div></section>
+    <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
+    <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
+    <div class="controls"><div class="time"><label for="scrub">Inspect interval</label><output id="selected-time" for="scrub"></output></div><input id="scrub" type="range" min="0" max="0" value="0" step="1"><button id="jump" type="button">Jump to spike</button></div></section>
+    <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th>Interval high</th><th>Move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
+    <div class="export"><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
+    <details><summary>Method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul></div></details>
+    <footer><span>WickCheck</span><a href="https://www.geckoterminal.com/" target="_blank" rel="noreferrer">On-chain data provided by GeckoTerminal</a></footer>
+  </main>
+  <script type="application/json" id="cases">[{"id":"isolated","symbol":"WINSTON","mint":"7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump","baseline":1796070660,"event":1796070720,"interval":60,"pools":[{"name":"PumpSwap · WINSTON / SOL","address":"ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/ASo1PdFe7jQWLT2vDt4Ry1qwubiTduQHwrwTSD2vV2PS/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079","file":"isolated-pumpswap-ASo1Pd.json","candles":[[1796070360,0.0005579551850258277,0.0005676968817447874,0.0005028093929325033,0.0005383221564088976,19265.17167467629],[1796070420,0.0005383221564088976,0.0006126718711631197,0.0005026897888437438,0.0006056418989095502,27330.55076731216],[1796070480,0.0006056418989095502,0.0006282758619300489,0.0005375919572660487,0.0006193721826304661,21485.297414058085],[1796070540,0.0006193721826304661,0.0006963370515370135,0.0005942490878282558,0.000628115876999419,39561.53705982493],[1796070600,0.000628115876999419,0.000628115876999419,0.0005507674053571009,0.000577481540280702,24253.10384832951],[1796070660,0.000577481540280702,0.000628565392413932,0.0005439737539486592,0.0005506160721280362,27497.07692924448],[1796070720,0.0005506160721280362,0.0005826950923205459,0.0004932748062759614,0.0005131323052347649,25334.29133465221],[1796070780,0.0005131323052347649,0.0005609157825966068,0.0004209030814122832,0.0004995432546329232,81671.50303840602],[1796070840,0.0004995432546329232,0.0005281416015809215,0.00044578852159305317,0.0004661254031310552,40945.85057452765],[1796070900,0.0004661254031310552,0.0005238263065599324,0.0004465757883144955,0.0004945510899805001,39909.156189957226],[1796070960,0.0004945510899805001,0.0005472945320652288,0.0004751785492964104,0.0005125223675003307,27599.586886468427],[1796071020,0.0005125223675003307,0.0006087341037913577,0.0004462278296311704,0.0005647211981341742,62446.21383021966]]},{"name":"Meteora 3Ey68w · WINSTON / SOL","address":"3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/3Ey68w4bi12Ko3Aq71TE4B6GuxLmeTjwgUCQrcXCGaeh/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079","file":"isolated-meteora-3Ey68w.json","candles":[[1796070360,0.0005866115242632902,0.0005866115242632902,0.0005261258934010889,0.0005261258934010889,1262.8260120636453],[1796070420,0.0005261258934010889,0.0006116910717039439,0.0005167631708122353,0.0006102240213063658,5019.920107896754],[1796070480,0.0006102240213063658,0.000624270905862244,0.0006097440687040149,0.000624270905862244,383.25524806312546],[1796070540,0.000624270905862244,0.0006964722358552053,0.0006089442451120715,0.0006089442451120715,2354.0987541505724],[1796070600,0.0006089442451120715,0.0006089442451120715,0.0005597429556100345,0.0005597429556100345,1137.437979112224],[1796070660,0.0005597429556100345,0.0006161463202316757,0.0005492082579045145,0.0005492082579045145,340.50739307349255],[1796070720,0.0005492082579045145,0.0005492103088393589,0.0005122648659809656,0.0005122648659809656,1326.83232065943],[1796070780,0.0005122648659809656,0.0005530476773007443,0.0004453966616359657,0.0005080026296779077,4969.441102253988],[1796070840,0.0005080026296779077,0.0005257446436953283,0.0004544297982059523,0.0004544299231935501,2095.60825559706],[1796070900,0.0004544299231935501,0.000516378681120406,0.0004544299231935501,0.000516378681120406,1159.0784996767784],[1796070960,0.000516378681120406,0.0005368827693562826,0.000516378681120406,0.0005368827693562826,720.8690659738035],[1796071020,0.0005368827693562826,0.0006127995904983418,0.0004735371602085863,0.0005560938986194894,4276.851473849422]]},{"name":"Meteora 66fcxP · WINSTON / SOL","address":"66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/66fcxPY7tGMGXkpggdSGQybDeSBUHDG3L2tLygMBgvZT/ohlcv/minute?aggregate=1&currency=usd&token=7Y2CVbnqZRvR5RUvEJ9RQ73fZEfv7ybNcysytAepump&limit=12&before_timestamp=1796071079","file":"isolated-meteora-66fcxP.json","candles":[[1796070360,0.0005364866226365647,0.0005364866226365647,0.0005271417960601879,0.0005271417960601879,367.72047545586435],[1796070420,0.0005271417960601879,0.000604154384214059,0.0005200310418399381,0.0006041543839352115,3314.2563795926912],[1796070480,0.0006041543839352115,0.0006259591355627368,0.000557013963249399,0.0006259591355627368,1687.5289857775683],[1796070540,0.0006259591355627368,0.000690798056607772,0.0005740019851512104,0.0006181448222207247,4444.132309755329],[1796070600,0.0006181448222207247,0.00062672836385093,0.0005608467218090736,0.0005608467218090736,1276.6200039381185],[1796070660,0.0005608467218090736,0.0006269107497767383,0.0005544298389624865,0.0005544298389624865,2604.258417747778],[1796070720,0.0005544298389624865,0.0005544298389624865,0.0005084872426089706,0.0005085101263470566,1405.1713815824162],[1796070780,0.0005085101263470566,0.0005476135598257135,0.00045032872313199564,0.00047974515587007684,8911.222474787239],[1796070840,0.00047974515587007684,0.0005219774070048277,0.0004544337269213124,0.000465421931940009,5305.493174972204],[1796070900,0.000465421931940009,0.0005150995183377439,0.00045448780625172364,0.0004856565455113352,5365.293356226863],[1796070960,0.0004856565455113352,0.0005453312291435749,0.0004853652000716321,0.0005453312291435749,1401.618413842783],[1796071020,0.0005453312291435749,0.0006239554602252788,0.00047049433864410886,0.0005611214611726408,5781.103561257365]]}],"retrievedAt":"2026-12-01T16:53:08Z"},{"id":"shared","symbol":"USELESS","mint":"Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk","baseline":1795440600,"event":1795441500,"interval":900,"pools":[{"name":"Raydium · USELESS / SOL","address":"Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp/ohlcv/minute?aggregate=15&currency=usd&token=Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk&limit=12&before_timestamp=1795446899","file":"shared-raydium-Q2sPHP.json","candles":[[1795436100,0.07957653665109894,0.07957653665109894,0.07906820255301925,0.07909123761007684,781.3990693967614],[1795437900,0.07909123761007684,0.07935124812583141,0.07909123761007684,0.07935124812583141,850.8692584659249],[1795438800,0.07935124812583141,0.07935124812583141,0.07896487631057947,0.07923070411031506,1080.3443868650506],[1795439700,0.07923070411031506,0.07969689910404613,0.07922572221188194,0.07926105755474844,1294.8206142732001],[1795440600,0.07926105755474844,0.07936641022933688,0.07887520450751179,0.07936641022933688,1121.1960706266925],[1795441500,0.07936641022933688,0.08492892882133755,0.07885000142635155,0.08478484632896564,31283.892099243225],[1795442400,0.08478484632896564,0.08815018347640864,0.08368862185750706,0.08815018347640864,113497.02629772437],[1795443300,0.08815018347640864,0.08974599116105843,0.08735148044919859,0.08881560180463723,46435.37832595515],[1795444200,0.08881560180463723,0.08881560180463723,0.08686158483691063,0.08806174928924881,37105.85039365932],[1795445100,0.08806174928924881,0.08806174928924881,0.08425750436490723,0.08535636763579198,29254.093705256368],[1795446000,0.08535636763579198,0.08698193360048952,0.08521135760862555,0.08622954275495794,32036.974241716543]]},{"name":"Meteora · USELESS / SOL","address":"8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V/ohlcv/minute?aggregate=15&currency=usd&token=Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk&limit=12&before_timestamp=1795446899","file":"shared-meteora-8ztFxj.json","candles":[[1795436100,0.07913137527487704,0.07913137527487704,0.07911917305561794,0.07911917305561794,449.5079510775211],[1795437000,0.07911917305561794,0.07943649351716064,0.07911803091798468,0.07911803091798468,334.89456470373176],[1795437900,0.07911803091798468,0.07926031808928624,0.07907428998983088,0.07926031808928624,114.32849680556775],[1795438800,0.07926031808928624,0.07926031808928624,0.07891667827150295,0.07914457980065519,443.6685605134574],[1795439700,0.07914457980065519,0.07962803263981187,0.07914457980065519,0.07931740889015922,462.84973071855717],[1795440600,0.07931740889015922,0.07931740889015922,0.0789562356668099,0.07912675592518618,463.37175807355345],[1795441500,0.07912675592518618,0.0846115248534152,0.07912675592518618,0.0846087341457937,12064.658564772259],[1795442400,0.0846087341457937,0.08816047906388547,0.08369162413048101,0.08816047906388547,36169.03175904886],[1795443300,0.08816047906388547,0.08970475169226344,0.08746322055972153,0.08919256597137333,19764.283885308116],[1795444200,0.08919256597137333,0.08919256597137333,0.08665911283410972,0.08784071937331346,17259.37223699061],[1795445100,0.08784071937331346,0.08784071937331346,0.08483182603057365,0.08536087110984614,11701.889266805576],[1795446000,0.08536087110984614,0.08703224135057319,0.08536087110984614,0.08620403573591394,15109.583682183802]]},{"name":"Orca · USELESS / SOL","address":"HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb","source":"https://api.geckoterminal.com/api/v2/networks/solana/pools/HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb/ohlcv/minute?aggregate=15&currency=usd&token=Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk&limit=12&before_timestamp=1795446899","file":"shared-orca-HsQGWE.json","candles":[[1795439700,0.07921363620041594,0.07921363620041594,0.07903424825398883,0.07903424825398883,84.92912654318279],[1795440600,0.07903424825398883,0.07921136279825303,0.07880846128446782,0.07891161108913962,97.46788604523178],[1795441500,0.07891161108913962,0.0837648287757079,0.07872201489934234,0.0837648287757079,937.4500922434838],[1795442400,0.0837648287757079,0.08789791496733698,0.0837648287757079,0.08789791496733698,6602.82370397977],[1795443300,0.08789791496733698,0.08968368343227404,0.08703232009633596,0.08944056283142238,3536.754188109632],[1795444200,0.08944056283142238,0.08944056283142238,0.08696091986369106,0.08775450614146535,1056.9285170519447],[1795445100,0.08775450614146535,0.08775450614146535,0.08432516309306219,0.08588037663175593,1939.0721922319697],[1795446000,0.08588037663175593,0.08678482673374466,0.08542817095358707,0.08544223218032368,1225.1373573091953]]}],"retrievedAt":"2026-12-01T16:51:40Z"}]</script>
+  <script>"use strict";
+const cases = JSON.parse(document.getElementById("cases").textContent);
+const byId = id => document.getElementById(id);
+const colors = ["#d8fa82", "#b39af8", "#72d4ed", "#f7b578", "#f39bba", "#80daad"];
+const threshold = 5;
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
+const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
+const pct = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+const move = (p, bar) => 100 * (bar[2] / p.base - 1);
+const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
+function link(text, href) {
+  const a = el("a", text, "source");
+  a.href = href; a.target = "_blank"; a.rel = "noreferrer";
+  return a;
+}
+function poolLabel(pool) {
+  const label = el("span", "", "pool-name");
+  const mark = el("span", "", "swatch");
+  mark.style.setProperty("--pool-color", pool.color);
+  label.append(mark, pool.name);
+  return label;
+}
+let current, pools, times, selected;
+function openCase() {
+  byId("feedback").textContent = "";
+  current = cases.find(c => "#" + c.id === location.hash) || cases[0];
+  pools = current.pools.map((p, i) => {
+    const bars = new Map(p.candles.filter(r => r[5] > 0).map(r => [r[0], r]));
+    return { ...p, bars, base: bars.get(current.baseline)[4], color: colors[i % colors.length] };
+  });
+  const start = Math.max(current.event - 4 * current.interval, Math.min(...pools.flatMap(p => [...p.bars.keys()])));
+  const end = Math.min(current.event + 4 * current.interval, Math.max(...pools.flatMap(p => [...p.bars.keys()])));
+  times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
+  selected = times.indexOf(current.event);
+  const hits = pools.filter(p => move(p, p.bars.get(current.event)) >= threshold);
+  byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event);
+  byId("verdict").textContent = hits.length === 1 ? "One pool crossed +5%." : hits.length + " pools crossed +5%.";
+  byId("hit-count").textContent = hits.length;
+  byId("pool-count").textContent = " / " + pools.length;
+  const ranked = pools.map(p => ({name:p.name, n:move(p,p.bars.get(current.event))})).sort((a,b) => b.n-a.n);
+  byId("interpretation").textContent = hits.length === 1
+    ? ranked[0].name + " reached " + pct(ranked[0].n) + ". The next-highest move among the sampled pools was " + pct(ranked[1].n) + "."
+    : "The highs of the sampled pools ranged from " + pct(ranked.at(-1).n) + " to " + pct(ranked[0].n) + " in the same interval.";
+  byId("legend").replaceChildren(...pools.map(poolLabel));
+  byId("plot-desc").textContent = current.interval / 60 + "-minute candle highs · % relative to each pool’s close at the end of the " + clock(current.baseline) + " UTC interval";
+  byId("method").textContent = "We compare each pool’s highest USD price in the spike interval with its own close from the immediately preceding interval. A rise of at least 5% counts as a spike. Gaps indicate missing candles or zero reported volume. The verdict covers only these sampled pools. Aggregated highs do not show trade order, fill size at the high or intent.";
+  byId("mint").replaceChildren("Solana mint ", el("code", current.mint), " · Captured " + current.retrievedAt);
+  byId("sources").replaceChildren(...pools.map(p => {
+    const row = el("li", ""); row.append(p.name + " · ", link("API request", p.source), " · ", link("Saved response", "data/" + p.file)); return row;
+  }));
+  document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === current.id)));
+  byId("scrub").max = times.length - 1;
+  inspect(selected);
+}
+function inspect(index) {
+  selected = index;
+  const t = times[index];
+  byId("scrub").value = index;
+  byId("scrub").setAttribute("aria-valuetext", utc(t));
+  byId("selected-time").textContent = clock(t) + " UTC";
+  byId("table-time").textContent = utc(t);
+  byId("jump").disabled = t === current.event;
+  byId("pool-rows").replaceChildren(...pools.map(p => {
+    const bar = p.bars.get(t), row = el("tr", "");
+    const name = el("td",""); name.append(poolLabel(p));
+    const source = el("td",""); source.append(link("Pool", "https://www.geckoterminal.com/solana/pools/" + p.address));
+    const change = bar ? move(p, bar) : null;
+    row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[2]) : "No observation"),
+      el("td", bar ? pct(change) : "—", change >= threshold ? "hit" : ""), el("td", bar ? dollars.format(bar[5]) : "—"), source);
+    return row;
+  }));
+  drawChart();
+}
+function drawChart() {
+  const canvas = byId("chart"), w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+  const c = canvas.getContext("2d"); c.scale(scale, scale);
+  const values = pools.flatMap(p => times.filter(t => p.bars.has(t)).map(t => move(p,p.bars.get(t))));
+  const min = Math.min(...values,0), max = Math.max(...values,threshold);
+  const rough = (max-min)/4, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = ([1,2,2.5,5,10].find(n => n*unit>=rough) || 10)*unit;
+  const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step;
+  const left = 51, top = 23, right = w-10, bottom = h-29;
+  const x = i => left + i*(right-left)/(times.length-1);
+  const y = n => bottom - (n-lo)/(hi-lo)*(bottom-top);
+  const line = (x1,y1,x2,y2) => {c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
+  c.font = "12px Consolas, monospace"; c.lineWidth=1;
+  for(let n=lo;n<=hi+step*.001;n+=step){
+    c.fillStyle="#aeb6a7";c.textAlign="right";c.fillText(+n.toFixed(2)+"%",left-9,y(n)+4);
+    c.strokeStyle=n===0?"#67735b":"#343a31";line(left,y(n),right,y(n));
+  }
+  const eventX = x(times.indexOf(current.event));
+  c.fillStyle="#d8fa8214";c.fillRect(eventX-7,top,14,bottom-top);
+  c.fillStyle="#d8fa82";c.textAlign="center";c.fillText("SPIKE",eventX,14);
+  const activeX=x(selected);c.strokeStyle="#b6bcab";c.setLineDash([3,5]);line(activeX,top,activeX,bottom);c.setLineDash([]);
+  times.forEach((t,i)=>{
+    if(i%(w<550?3:2)===0){c.textAlign=i===times.length-1?"right":(i===0?"left":"center");c.fillStyle="#aeb6a7";c.fillText(clock(t),x(i),h-7);}
+  });
+  for (const p of pools) {
+    c.strokeStyle=p.color;c.fillStyle=p.color;c.lineWidth=2.1;c.lineJoin="round";c.beginPath();
+    let joined=false;
+    times.forEach((t,i)=>{const b=p.bars.get(t);if(!b){joined=false;return;}const yy=y(move(p,b));if(joined)c.lineTo(x(i),yy);else c.moveTo(x(i),yy);joined=true;});c.stroke();
+    times.forEach((t,i)=>{const b=p.bars.get(t);if(!b)return;c.beginPath();c.arc(x(i),y(move(p,b)),i===selected?4:2.4,0,Math.PI*2);c.fill();});
+  }
+}
+document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => { if(current.id!==b.dataset.case) location.hash=b.dataset.case; }));
+byId("scrub").addEventListener("input", e => inspect(Number(e.target.value)));
+byId("jump").addEventListener("click", () => inspect(times.indexOf(current.event)));
+byId("chart").addEventListener("click", e => {
+  const box=e.currentTarget.getBoundingClientRect();
+  const index=Math.round((e.clientX-box.left-51)/(box.width-61)*(times.length-1));
+  inspect(Math.min(times.length-1,Math.max(0,index)));
+});
+window.addEventListener("hashchange",openCase);
+window.addEventListener("resize",drawChart);
+byId("copy").addEventListener("click", async () => {
+  const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
+    "Event candle high vs. the previous close in each sampled pool."];
+  for (const p of pools) {
+    const b = p.bars.get(current.event);
+    lines.push(p.name + " " + pct(move(p, b)) + " · " + dollars.format(b[5]) + " volume", p.source);
+  }
+  lines.push("Solana mint " + current.mint, "On-chain data provided by GeckoTerminal.");
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    byId("feedback").textContent = "Copied findings and source links.";
+  } catch {
+    const file = new Blob([lines.join("\n")], {type:"text/plain"});
+    save(file, "txt");
+    byId("feedback").textContent = "Saved findings and source links as text.";
+  }
+});
+function save(blob, extension) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "wickcheck-" + current.id + "-" + current.event + "." + extension;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+byId("card").addEventListener("click", () => {
+  const sheet = document.createElement("canvas");
+  sheet.width = 1200; sheet.height = 390 + pools.length * 68;
+  const ctx = sheet.getContext("2d");
+  ctx.fillStyle = "#141a13"; ctx.fillRect(0,0,sheet.width,sheet.height);
+  function write(text, x, y, font, color, maxWidth) {
+    ctx.fillStyle = color; ctx.font = font; ctx.fillText(text,x,y,maxWidth);
+  }
+  write("WickCheck",54,60,"bold 34px Segoe UI","#d8fa82",600);
+  write(current.symbol + "  /  SOLANA  /  " + utc(current.event),54,118,"23px Consolas","#bdc9b2",1090);
+  write(byId("verdict").textContent,54,190,"bold 58px Segoe UI","#eff1e9",1090);
+  write(current.interval/60 + "-minute high vs. previous close · " + pools.length + " sampled pools",54,232,"25px Segoe UI","#bdc9b2",1090);
+  pools.forEach((p,i) => {
+    const y = 316 + i*68, b = p.bars.get(current.event);
+    ctx.fillStyle = p.color; ctx.fillRect(54,y-19,19,4);
+    write(p.name,90,y,"29px Segoe UI","#eff1e9",430);
+    write(pct(move(p,b)),570,y,"bold 30px Consolas",p.color,220);
+    write(dollars.format(b[5]) + " vol.",805,y,"24px Consolas","#d4dbcd",340);
+  });
+  write("Mint " + current.mint,54,sheet.height-66,"20px Consolas","#bdc9b2",1090);
+  write("On-chain data provided by GeckoTerminal",54,sheet.height-31,"21px Segoe UI","#bdc9b2",1090);
+  sheet.toBlob(blob => { if(blob){save(blob,"png");byId("feedback").textContent="Saved spike card."; } }, "image/png");
+});
+openCase();
+</script>
+</body></html>
