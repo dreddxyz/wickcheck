@@ -20,6 +20,26 @@ def discriminator(name):
     return hashlib.sha256(name.encode()).digest()[:8]
 
 
+def register(svm, issuer, digest):
+    receipt, _ = Pubkey.find_program_address([b"wickcheck:csv:v1", bytes(issuer.pubkey()), digest], PROGRAM)
+    instruction = Instruction(PROGRAM, discriminator("global:register_report") + digest, [
+        AccountMeta(issuer.pubkey(), True, True), AccountMeta(receipt, False, True),
+        AccountMeta(Pubkey.default(), False, False),
+    ])
+    creation = send(svm, issuer, instruction)
+    if not isinstance(creation, TransactionMetadata):
+        raise RuntimeError(creation)
+    state = svm.get_account(receipt)
+    assert state.owner == PROGRAM and state.data[:8] == discriminator("account:Receipt")
+    assert state.data[8:40] == bytes(issuer.pubkey()) and state.data[40:72] == digest
+    return receipt, state
+
+
+def send(svm, signer, instruction):
+    message = Message.new_with_blockhash([instruction], signer.pubkey(), svm.latest_blockhash())
+    return svm.send_transaction(VersionedTransaction(message, [signer]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--program", type=Path, default=ROOT / "target/deploy/wickcheck_receipt.so")
@@ -32,25 +52,11 @@ def main():
     issuer, reader = Keypair(), Keypair()
     for signer in (issuer, reader):
         svm.airdrop(signer.pubkey(), 1_000_000_000)
-    receipt, _ = Pubkey.find_program_address([b"wickcheck:csv:v1", bytes(issuer.pubkey()), digest], PROGRAM)
-
-    def send(signer, ix):
-        message = Message.new_with_blockhash([ix], signer.pubkey(), svm.latest_blockhash())
-        return svm.send_transaction(VersionedTransaction(message, [signer]))
-
-    register = Instruction(PROGRAM, discriminator("global:register_report") + digest, [
-        AccountMeta(issuer.pubkey(), True, True), AccountMeta(receipt, False, True),
-        AccountMeta(Pubkey.default(), False, False),
-    ])
-    creation = send(issuer, register)
-    if not isinstance(creation, TransactionMetadata):
-        raise RuntimeError(creation)
-    state = svm.get_account(receipt)
-    assert state.owner == PROGRAM and state.data[8:40] == bytes(issuer.pubkey()) and state.data[40:72] == digest
+    receipt, state = register(svm, issuer, digest)
 
     def verify(expected_publisher, file_digest):
         data = discriminator("global:verify_report") + bytes(expected_publisher) + file_digest
-        return send(reader, Instruction(PROGRAM, data, [AccountMeta(receipt, False, False)]))
+        return send(svm, reader, Instruction(PROGRAM, data, [AccountMeta(receipt, False, False)]))
 
     assert isinstance(verify(issuer.pubkey(), digest), TransactionMetadata)
     # A single-byte modification to the file must fail against the original receipt.

@@ -1,0 +1,98 @@
+[
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 +1%",
+    "digest": "81e0a5a2d32a3aaf3ded038fff2770751f8be28b5557453b678a20edf1e737f9",
+    "receipt": "GQyLteKaPVpa8Ltvki6fPf3JzaiHiSo9gJnCX56dFdSQ",
+    "signature": "39c4f7e98a5fe06bf0cec62117dc9553d269f6c42f090c06e7386b6a53fe7aab660a86c2e42e4e5393d31f8a36f3c2e1f029305fbd33a8d24f99bff59359690e"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 +3%",
+    "digest": "6256f19cf0078bc3826d8aed3ec8ba8a5b623ffe93b7fc7594644899ab21e08e",
+    "receipt": "5rHiFz68NTT4bja8MN8UYB8QdwfpvE9dnhDNbK6VEj1m",
+    "signature": "f633b97b846081f2208f6dd791e02061a434159bdf10587cd7cf9e635338a7900898fac4a05d536176f96ae817f9f7d2bbab59b7c8073038db71f806449d5300"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 +5%",
+    "digest": "f7420af6b9fda38b1d69418789b7638737fea61d684d6c3b89d25a7879596584",
+    "receipt": "5T4zDa4xo6HX3bHzuADCsKu3uLKqc3ppuramuhJEJoiV",
+    "signature": "8afe20ef79cc6a72e6fde0d5896496117acb379721ee3fd86043b30b695fc32f8f42bb6472604859df0fbaebb85a1c10e1f68a4fbdb6528c43829f5a7ff2e306"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 +10%",
+    "digest": "6fd0520088102700f0e458a8d74e3510a53e3cb50f0f05ef66142cf2425f54ce",
+    "receipt": "DtKvyESnqC8xbzqCfzUD7z9mxFnXtJRgfTBkaKD9pY1p",
+    "signature": "b73748e0d6c500c5fd65555f1e637fe63ed069e7c2d315c66a9e47ef8fbd37601ad5a2f6f5c104a598fe73cef617977aef229f22ac0fda512f8282448f8de60e"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 \u22121%",
+    "digest": "4785d2d0e9d9e80a4c7312b285be27a985a54315d96fb0657c96133b6844372a",
+    "receipt": "DMvu6AcUGFwxnivJJfTFkVaiqQh5byKFeMAc1HB4iWHi",
+    "signature": "2a76aa1b16d6243e8ba2ef95c2499f995d1016b113f2b38d5e67fc8df30d3aa7a883476a1422c167add040689c6ecec75d50b7a975d4fffae6155549a2b10a03"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 \u22123%",
+    "digest": "01644140b250ddbc35d0d5f8e22ec3ad81da3e34799e1ac0c8c7b898099c9c6f",
+    "receipt": "FvEu7Kb48a4x4Hmve5yAKCbLkSENs9JKmYjr9NsQ6kW",
+    "signature": "3d59407ac7a01ce7b8197f23d4b48a1c0fcbf789527a955b508c1c3035bb3c461dcb9c90c18d0564eed49db67afd863f84e3cf5cf1b59cdd0648a231d87ee70f"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 \u22125%",
+    "digest": "2836bd48e31a250e9c0523afb87113bc9333d84d702285cbd8798d9663041c12",
+    "receipt": "tr4A6b4kTJvCRP5Btf5f7gMfHaFu9zrDscyDCgBMz7r",
+    "signature": "7735528940a757b2d85300557cba635947f1d6aca04a5dbf1e1a57c8413e582992869f21732497107076430d53783b82024d97c5433d00aa1b936b39c1953e0e"
+  },
+  {
+    "label": "WINSTON \u00b7 2026-11-30 20:32 UTC \u00b7 \u221210%",
+    "digest": "bfbe69893d7f5d1678345af229bac01c80d7269730f6991dc2cbb33744b57dc7",
+    "receipt": "B2LjZE6hQNVpsgx1Bn46Phyv5yxF52WeaXbzTCpQGiKA",
+    "signature": "f2f5026b3085a34d04f8c3ee9573dc86d6cbde9a3a3d3843c45b49ceff7acc3187f1fc8df4d86fbaf7e9fea7ec432e092292d217f817084441dfb9f8db9f4f0b"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 +1%",
+    "digest": "9ace2f4d307515676d485afd3ce91951402c19c977c1345159e92d11f3f9923c",
+    "receipt": "DnLCJSubuM3j69xDDuPjka7KPWmudfA9Dp3QoZLG6m9x",
+    "signature": "93455943f4f9e030f01917f33a95080bf2491be244e0ce827f9f657e2f32fad7e2aff5605bb47fdf5dcae7888d38b0c4b9a1ea5b41a5fe348f1d77a39bc5a00d"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 +3%",
+    "digest": "a579b04dc4a0ddc0dc2de69f5e71c44c8b726a680e8747cbd214fdf61cc3782b",
+    "receipt": "GR5mzHh139CVe511kXYHrd1Z4BHEDuNYFS2dZeNY5XMF",
+    "signature": "ed465d4a1a35f7f03f15d2de0435b433d245c94ab18b0439f38dd4b26ba2873eb4f2a874265359a210188ecaf7df29f5fddefb0bc0c70b5b4ae88a14f613bf0f"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 +5%",
+    "digest": "d3f68783ba7f5cece0c598c2ff519a264887fcc1970644e1154b9f2cce35dc66",
+    "receipt": "6W1esqtiBghfox1xmQgYPXCCVs5RD3J7oA8vN3zyyYFK",
+    "signature": "36537b51af411afd5ebeecfa4a840c55aae248b53ace764fe5cc5ec10432b26bd4d2cb7ac3ad433a5548d814b8bbd6f88430c39215c2c3edfc23c1061781f802"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 +10%",
+    "digest": "0658ed637efa47183723c1a40c7081852054a69aad32ac8a0d1efe13b44d86df",
+    "receipt": "ArZUb2RxVo7VKhWTWkEQsLtcQshhMjCxYeWKFFTxMMUi",
+    "signature": "65095d01d79870a56dd5640e9c8345b7b23a88c3ad91c94bc347a046804e6f706b6530af90da526b9837dfdc6f7b1b04ebdc8e900ff4d39fc4398ee09934d400"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 \u22121%",
+    "digest": "565a85e023b2e17a1d4df29f3e9f061bc14dbc036865978d45ab194bfc9dfd9c",
+    "receipt": "CmLAEAtXkjeCamxm9F9N63AFbZDkAg1LC5qrBh9aDtfD",
+    "signature": "144082fdb36dbebedfbe55fffc180af7f35c5f0d84e9b825a88e94b5631fa482b244d7fa144c309d6356da9b55ac56c79bc9637d20d70e20ba9ffae458aca40c"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 \u22123%",
+    "digest": "473bacec1bf78a5d05642a6fd0856ba2c3edd62f053be44fbbdfd8c2cdfbd7fd",
+    "receipt": "edq8S9sSUN6Z4bQK5hfTC8rsoZs5PGwGLEhvdn4J5TJ",
+    "signature": "6ae7b7e7ee821bfb3341d442d4dbe2ffce4eea5441a395ad36931eb60fe747d9cb6fcd9d784eee686b100f28f4f6538932e7f68e47bfe0a37e849e52d5f64407"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 \u22125%",
+    "digest": "e0fa80dceed77341d73334f8452cad8202185414074da1259f7f15fc0fc81ad8",
+    "receipt": "ATb8Na3MgqvQGBVRW1XUjYwddzweHQBPi85Xx3gBWkHw",
+    "signature": "255f319662f074fbc7b4a7dfa55c5fe7a209f33133955ab1fa15352d26349b619f4bc43a42520cf918e6f84882cc94c1d6a5ff85e8df6f42e62703d054ccd109"
+  },
+  {
+    "label": "USELESS \u00b7 2026-11-23 13:45 UTC \u00b7 \u221210%",
+    "digest": "7234944dcbe05a33f6440b4004b472acd38f9601b880ba1a9cc20b0f7768222e",
+    "receipt": "6p5LjoAze1HrMWU8zGwdgntb357wSErTtLRYHtxwgZJB",
+    "signature": "14841f4d9578218d8103bcce259cc52520ab3fce15aeba930348c9a47e4c70911595b97f28edcb989151b8704a3953f176b652aee5d9b6527664d25cbd7e550e"
+  }
+]
