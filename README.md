@@ -16,6 +16,10 @@ For each pool, the reference is the **close of the candle immediately preceding 
 
 The bundled captures come from CoinGecko’s public GeckoTerminal on-chain API. Each pool’s source link fixes the token, USD denomination, interval and historical cutoff. The demo reads those saved captures. See the [GeckoTerminal API](https://www.geckoterminal.com/dex-api) and [CoinGecko pool OHLCV specification](https://docs.coingecko.com/demo/reference/pool-ohlcv-contract-address).
 
+## Recheck against the provider
+
+Run `node recheck.mjs` to compare the event and baseline bars against the public GeckoTerminal API. For CoinGecko, run `node recheck.mjs demo` with `COINGECKO_DEMO_API_KEY` or `node recheck.mjs analyst` with `COINGECKO_PRO_API_KEY` in the shell environment. The script sends the key only to the matching CoinGecko API host. The browser demo and the repository contain no key. The check stops and names the pool if a historical response changes.
+
 ## How Solana is used
 
 The records identify a Solana mainnet token by mint and a DEX pool by its on-chain address. The replay compares observations for that mint in independently addressed pools. An isolated finding applies to the sampled pools only. Shared highs in one aggregate interval do not establish that the trades occurred in the same second.
