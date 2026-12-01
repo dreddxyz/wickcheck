@@ -1,5 +1,7 @@
 # WickCheck
 
+**[Open the live WickCheck demo](https://dreddxyz.github.io/wickcheck/)** · [Single-pool replay](https://dreddxyz.github.io/wickcheck/#isolated) · [Cross-pool replay](https://dreddxyz.github.io/wickcheck/#shared)
+
 [![WINSTON: one of three sampled pools crossed five percent](media/winston.png)](data/provenance.md#winston--one-of-three-pools)
 [![USELESS: all three sampled pools crossed five percent](media/useless.png)](data/provenance.md#useless--three-of-three-pools)
 
