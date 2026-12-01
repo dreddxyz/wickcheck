@@ -9,13 +9,37 @@
 </head>
 <body>
   <main>
-    <header class="mast"><h1>WickCheck</h1><p class="pitch">One pool or the whole move? Check where a Solana wick appeared and whether it held at close.</p></header>
+    <header class="mast">
+      <h1>WickCheck</h1>
+      <div class="mast-strip">
+        <div><p class="pitch">One pool <em>or the whole move?</em></p><p class="deck">Check where a Solana wick appeared and whether it held at close.</p></div>
+        <svg class="signal" viewBox="0 0 400 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <defs>
+            <path id="signal-wave" d="M-16 78 C40 78 52 96 99 68 S170 14 219 31 S304 86 417 34"/>
+            <g id="signal-ribbon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="1 3">
+              <use href="#signal-wave"/><use href="#signal-wave" transform="translate(0 3)"/><use href="#signal-wave" transform="translate(0 6)"/><use href="#signal-wave" transform="translate(0 9)"/>
+            </g>
+            <g id="signal-candle" stroke="currentColor" fill="currentColor"><path d="M0 -15v30"/><rect x="-3.5" y="-8" width="7" height="16"/></g>
+          </defs>
+          <g class="ribbon-acid"><use href="#signal-ribbon" transform="translate(0 -19)"/><use href="#signal-candle" x="143" y="23"/></g>
+          <g class="ribbon-violet"><use href="#signal-ribbon" transform="translate(0 3)"/><use href="#signal-candle" x="217" y="39"/></g>
+          <g class="ribbon-paper"><use href="#signal-ribbon" transform="translate(0 23)"/><use href="#signal-candle" x="315" y="89"/></g>
+        </svg>
+      </div>
+    </header>
     <div class="case-switch" role="group" aria-label="Recorded examples">
       <button data-case="isolated" aria-pressed="true"><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button data-case="shared" aria-pressed="false"><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
     <p class="caption">Compare two recorded +5% spikes, or investigate your own.</p>
-    <h2 class="lookup-title">Check your own spike</h2>
+    <div class="lookup-head">
+      <h2 class="lookup-title">Check your <em>own spike.</em></h2>
+      <svg class="pool-nodes" viewBox="0 0 166 62" aria-hidden="true" focusable="false">
+        <defs><g id="pool-cube" fill="currentColor"><path d="M0 -9 14 -2 0 5 -14 -2Z"/><path opacity=".6" d="M-14 -1 0 6 0 17 -14 10Z"/><path opacity=".38" d="M1 6 14 -1 14 10 1 17Z"/></g></defs>
+        <path class="node-wire" d="m22 18 62 25 58 -27 M22 18 142 16" fill="none" stroke="currentColor" stroke-dasharray="2 4"/>
+        <use href="#pool-cube" x="22" y="17" class="ribbon-violet"/><use href="#pool-cube" x="142" y="14" class="ribbon-paper"/><use href="#pool-cube" x="84" y="39" class="ribbon-acid"/>
+      </svg>
+    </div>
     <form id="lookup-form">
       <label>Solana mint or pool chart URL<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" aria-describedby="chart-help" placeholder="Token mint, DEX Screener or GeckoTerminal link"></label>
       <label>Date and time (UTC)<input id="lookup-time" type="datetime-local" required></label>
@@ -26,7 +50,9 @@
     <p id="lookup-status" role="status"></p>
     <div id="replay">
     <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
-    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div></section>
+    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div>
+      <figure class="moves"><figcaption id="moves-caption"></figcaption><ul id="pool-moves"></ul></figure>
+    </section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
     <div class="controls"><div class="time"><label for="scrub">Inspect interval</label><output id="selected-time" for="scrub"></output></div><input id="scrub" type="range" min="0" max="0" value="0" step="1"><button id="jump" type="button">Jump to spike</button></div></section>

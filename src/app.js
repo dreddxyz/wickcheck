@@ -71,6 +71,7 @@ function renderCase(example, inspectTime = example.event) {
   byId("pool-count").textContent = " / " + pools.length;
   byId("close-count").textContent = report.held + " / " + pools.length;
   const extreme = report.side === "down" ? "low" : "high";
+  renderPoolMoves(extreme);
   const ranked = [...report.rows].sort((a,b) => report.side === "down" ? a.change-b.change : b.change-a.change);
   const first = ranked[0];
   byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
@@ -98,6 +99,21 @@ function renderCase(example, inspectTime = example.event) {
   document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === current.id)));
   byId("scrub").max = times.length - 1;
   inspect(selected);
+}
+function renderPoolMoves(extreme) {
+  byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";
+  const maxMagnitude = Math.max(...report.rows.map(row => Math.abs(row.change)));
+  byId("pool-moves").replaceChildren(...report.rows.map((row, i) => {
+    const item = el("li", "");
+    const track = el("span", "", "move-track");
+    track.setAttribute("aria-hidden", "true");
+    const bar = el("i", "", row.change < 0 ? "negative" : "positive");
+    bar.style.width = (maxMagnitude ? 50 * Math.abs(row.change) / maxMagnitude : 0) + "%";
+    item.style.setProperty("--pool-color", pools[i].color);
+    track.append(bar);
+    item.append(el("span", row.name), track, el("strong", pct(row.change)));
+    return item;
+  }));
 }
 function inspect(index) {
   selected = index;
@@ -154,7 +170,14 @@ function drawChart() {
     c.strokeStyle=p.color;c.fillStyle=p.color;c.lineWidth=2.1;c.lineJoin="round";c.beginPath();
     let joined=false;
     times.forEach((t,i)=>{const b=p.bars.get(t);if(!b){joined=false;return;}const yy=y(move(p,b));if(joined)c.lineTo(x(i),yy);else c.moveTo(x(i),yy);joined=true;});c.stroke();
-    times.forEach((t,i)=>{const b=p.bars.get(t);if(!b)return;c.beginPath();c.arc(x(i),y(move(p,b)),i===selected?4:2.4,0,Math.PI*2);c.fill();});
+    times.forEach((t,i)=>{
+      const bar = p.bars.get(t);
+      if (!bar) return;
+      c.save();
+      if (i === selected) { c.shadowColor = p.color; c.shadowBlur = 7; }
+      c.beginPath(); c.arc(x(i), y(move(p,bar)), i === selected ? 4 : 2.4, 0, Math.PI*2); c.fill();
+      c.restore();
+    });
   }
 }
 for (const id of ["side","threshold"]) byId(id).addEventListener("change", () => {
