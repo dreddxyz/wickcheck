@@ -9,11 +9,13 @@ WickCheck lets a reader check whether a Solana token’s price spike appeared in
 
 ## Use the replay
 
-For live searches, run `node serve.mjs` and open [WickCheck on localhost](http://127.0.0.1:8843). This loopback server can reach GeckoTerminal even when your browser restricts cross-origin requests. A plain static copy of the page also supports direct browser requests where permitted.
+Use **Check your own spike** in the [public demo](https://dreddxyz.github.io/wickcheck/). GitHub Pages sends the mint, time and interval to a Cloudflare Worker. It fetches CoinGecko Analyst data using a Worker secret. Searches for the same candle share a five-minute edge cache. The free deployment allows 100 uncached searches per UTC day across all visitors and stops live upstream requests when the complimentary access ends on December 31, 2026. Recorded replays work offline.
+
+For local development, run `node serve.mjs` and open [WickCheck on localhost](http://127.0.0.1:8843).
 
 With Node.js 20.12+ the server reads the project’s optional, git-ignored `.env` on each search. Copy `.env.example` to `.env` and set `COINGECKO_PRO_API_KEY` for Analyst or `COINGECKO_DEMO_API_KEY` for Demo. Shell environment values take precedence for the same key. The server sends the key in an HTTP header to the matching CoinGecko host. Opening the HTML directly uses the public GeckoTerminal API.
 
-To check your own move, enter a Solana token mint, a UTC date and time, and a 1-, 5-, or 15-minute interval. **Check spike** requests data directly from GeckoTerminal without a wallet or key. Times snap down to the containing UTC candle. WickCheck checks up to three pools in the provider’s current ranking that already existed during the baseline. This sample can differ from the top pools at the historical time. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools are required to show a verdict. The two recorded examples remain available offline.
+To check your own move, enter a Solana token mint, a UTC date and time, and a 1-, 5-, or 15-minute interval. Times snap down to the containing UTC candle. WickCheck checks up to three pools in the provider’s current ranking that already existed during the baseline. This sample can differ from the top pools at the historical time. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools are required to show a verdict.
 
 Select a case to see its event verdict. Drag the interval slider, use the arrow keys while the slider is focused, or click the plot to inspect a candle. The evidence table follows that selection. **Jump to spike** restores the event candle. The PNG and copy buttons always export the event finding, and the text export includes the exact API URLs.
 

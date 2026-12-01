@@ -30,7 +30,7 @@ export function paintSpikeCard(sheet, example) {
   });
   text("Pools above +5% vs. prior close",32,570,"italic bold 42px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana",33,612,"24px Consolas, monospace","#f0ece4",1120);
-  text("On-chain data provided by GeckoTerminal",33,650,"20px Arial","#ccc6cc",1100);
+  text("On-chain data provided by " + (example.provider || "GeckoTerminal"),33,650,"20px Arial","#ccc6cc",1100);
   // A fixed paper grain keeps the two evidence prints visually consistent.
   const raster = ctx.getImageData(0,0,sheet.width,sheet.height);
   let seed = 41;

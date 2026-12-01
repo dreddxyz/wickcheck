@@ -141,8 +141,12 @@ byId("lookup-form").addEventListener("submit", async e => {
       minutes: Number(byId("lookup-minutes").value)
     };
     let result;
-    if (document.documentElement.dataset.lookup) {
-      const response = await fetch("/lookup?" + new URLSearchParams(input), {signal:controller.signal});
+    const endpoint = document.documentElement.dataset.lookup || (location.origin === "https://dreddxyz.github.io"
+      ? "https://wickcheck-lookup.don-rail-a217ad.workers.dev/lookup" : "");
+    if (endpoint) {
+      const response = await fetch(endpoint + "?" + new URLSearchParams(input), {signal:controller.signal});
+      if (!response.headers.get("content-type")?.includes("application/json"))
+        throw new Error("Live search is temporarily unavailable. Try again shortly or open a recorded replay.");
       result = await response.json();
       if (!response.ok) throw new Error(result.error);
     } else result = await lookupSpike(input, controller.signal);
@@ -152,7 +156,7 @@ byId("lookup-form").addEventListener("submit", async e => {
     status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
   } catch (error) {
     if (controller.signal.aborted) return;
-    status.textContent = error instanceof TypeError ? "Unable to reach GeckoTerminal. For a local search, run node serve.mjs and open its URL." : error.message;
+    status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
   }
 });
 byId("scrub").addEventListener("input", e => inspect(Number(e.target.value)));
@@ -176,7 +180,7 @@ byId("copy").addEventListener("click", async () => {
     lines.push(p.name + " " + pct(move(p, b)) + " · " + dollars.format(b[5]) + " volume", p.source);
   }
   if (current.skipped?.length) lines.push("Excluded for missing traded candles: " + current.skipped.join(", "));
-  lines.push("Solana mint " + current.mint, "On-chain data provided by GeckoTerminal.");
+  lines.push("Solana mint " + current.mint, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
     byId("feedback").textContent = "Copied findings and source links.";

@@ -17,7 +17,7 @@ async function getJSON(url, signal) {
   return response.json();
 }
 
-export async function lookupSpike({ mint, time, minutes }, signal, request = getJSON, base = api) {
+export function lookupWindow({ mint, time, minutes }) {
   mint = mint.trim();
   if (!isAddress(mint)) throw new Error("Enter a Solana token mint address (32 bytes in base58).");
   if (![1, 5, 15].includes(minutes)) throw new Error("Choose a supported candle interval.");
@@ -29,6 +29,11 @@ export async function lookupSpike({ mint, time, minutes }, signal, request = get
   const baseline = event - interval;
   const now = Math.floor(Date.now() / 1000);
   if (event + interval > now) throw new Error("Select a completed UTC candle. This interval has not closed yet.");
+  return { mint, minutes, event, baseline, interval, now };
+}
+
+export async function lookupSpike(input, signal, request = getJSON, base = api) {
+  const { mint, minutes, event, baseline, interval, now } = lookupWindow(input);
   const catalog = await request(base + "/tokens/" + mint + "/pools?include=dex", signal);
   if (!Array.isArray(catalog.data)) throw new Error("The pool catalog could not be read.");
   const listed = new Map();
