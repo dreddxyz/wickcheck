@@ -1,7 +1,7 @@
 "use strict";
 const cases = JSON.parse(document.getElementById("cases").textContent);
 const byId = id => document.getElementById(id);
-const colors = ["#d8fa82", "#b39af8", "#72d4ed", "#f7b578", "#f39bba", "#80daad"];
+const colors = ["#e2ff27", "#c295fa", "#f4ece5"];
 const threshold = 5;
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
@@ -108,8 +108,8 @@ function drawChart() {
     c.strokeStyle=n===0?"#67735b":"#343a31";line(left,y(n),right,y(n));
   }
   const eventX = x(times.indexOf(current.event));
-  c.fillStyle="#d8fa8214";c.fillRect(eventX-7,top,14,bottom-top);
-  c.fillStyle="#d8fa82";c.textAlign="center";c.fillText("SPIKE",eventX,14);
+  c.fillStyle="#e2ff271a";c.fillRect(eventX-7,top,14,bottom-top);
+  c.fillStyle="#e2ff27";c.textAlign="center";c.fillText("SPIKE",eventX,14);
   const activeX=x(selected);c.strokeStyle="#b6bcab";c.setLineDash([3,5]);line(activeX,top,activeX,bottom);c.setLineDash([]);
   times.forEach((t,i)=>{
     if(i%(w<550?3:2)===0){c.textAlign=i===times.length-1?"right":(i===0?"left":"center");c.fillStyle="#aeb6a7";c.fillText(clock(t),x(i),h-7);}
@@ -164,6 +164,10 @@ byId("chart").addEventListener("click", e => {
 });
 window.addEventListener("hashchange",openCase);
 window.addEventListener("resize",drawChart);
+const masthead = document.querySelector(".mast h1");
+new ResizeObserver(() => {
+  masthead.style.setProperty("--fit", masthead.parentElement.clientWidth / masthead.offsetWidth);
+}).observe(masthead.parentElement);
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
     "Event candle high vs. the previous close in each sampled pool."];
@@ -189,25 +193,7 @@ function save(blob, extension) {
 }
 byId("card").addEventListener("click", () => {
   const sheet = document.createElement("canvas");
-  sheet.width = 1200; sheet.height = 390 + pools.length * 68;
-  const ctx = sheet.getContext("2d");
-  ctx.fillStyle = "#141a13"; ctx.fillRect(0,0,sheet.width,sheet.height);
-  function write(text, x, y, font, color, maxWidth) {
-    ctx.fillStyle = color; ctx.font = font; ctx.fillText(text,x,y,maxWidth);
-  }
-  write("WickCheck",54,60,"bold 34px Segoe UI","#d8fa82",600);
-  write(current.symbol + "  /  SOLANA  /  " + utc(current.event),54,118,"23px Consolas","#bdc9b2",1090);
-  write(byId("verdict").textContent,54,190,"bold 58px Segoe UI","#eff1e9",1090);
-  write(current.interval/60 + "-minute high vs. previous close · " + pools.length + " sampled pools",54,232,"25px Segoe UI","#bdc9b2",1090);
-  pools.forEach((p,i) => {
-    const y = 316 + i*68, b = p.bars.get(current.event);
-    ctx.fillStyle = p.color; ctx.fillRect(54,y-19,19,4);
-    write(p.name,90,y,"29px Segoe UI","#eff1e9",430);
-    write(pct(move(p,b)),570,y,"bold 30px Consolas",p.color,220);
-    write(dollars.format(b[5]) + " vol.",805,y,"24px Consolas","#d4dbcd",340);
-  });
-  write("Mint " + current.mint,54,sheet.height-66,"20px Consolas","#bdc9b2",1090);
-  write("On-chain data provided by GeckoTerminal",54,sheet.height-31,"21px Segoe UI","#bdc9b2",1090);
+  paintSpikeCard(sheet, current);
   sheet.toBlob(blob => { if(blob){save(blob,"png");byId("feedback").textContent="Saved spike card."; } }, "image/png");
 });
 openCase();

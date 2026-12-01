@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#131711">
+  <meta name="theme-color" content="#191719">
   <title>WickCheck | Solana pool evidence</title>
   <style>/* WICKCHECK_CSS */</style>
 </head>
 <body>
-  <header class="mast"><div class="mast-in"><div class="wordmark"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> WickCheck</div><span class="network">Solana mainnet</span></div></header>
   <main>
-    <div class="intro"><h1>Price spike replay<span>.</span></h1><p>Trace a token’s high across pools trading the same Solana mint.</p></div>
+    <header class="mast"><h1>WickCheck</h1></header>
+    <div class="case-switch" role="group" aria-label="Recorded examples">
+      <button data-case="isolated" aria-pressed="true"><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
+      <button data-case="shared" aria-pressed="false"><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    </div>
+    <p class="caption">Pools above +5% vs. prior close</p>
+    <h2 class="lookup-title">Check your own spike</h2>
     <form id="lookup-form">
       <label>Solana token mint<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" placeholder="Paste token address"></label>
       <label>Date and time (UTC)<input id="lookup-time" type="datetime-local" required></label>
@@ -18,7 +23,6 @@
       <button type="submit">Check spike</button>
     </form>
     <p id="lookup-status" role="status"></p>
-    <div class="case-switch" role="group" aria-label="Recorded examples"><button data-case="isolated" aria-pressed="true">Single-pool spike</button><button data-case="shared" aria-pressed="false">Cross-pool spike</button></div>
     <div id="replay">
     <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>Pools above threshold</small></div></section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>

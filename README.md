@@ -1,5 +1,8 @@
 # WickCheck
 
+[![WINSTON: one of three sampled pools crossed five percent](media/winston.png)](data/provenance.md#winston--one-of-three-pools)
+[![USELESS: all three sampled pools crossed five percent](media/useless.png)](data/provenance.md#useless--three-of-three-pools)
+
 WickCheck lets a reader check whether a Solana token’s price spike appeared in one sampled liquidity pool or several. Open **index.html** directly in a modern browser. The two recorded cases, chart, source table, and PNG export work offline.
 
 ## Use the replay
