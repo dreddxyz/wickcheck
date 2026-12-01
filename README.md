@@ -41,4 +41,6 @@ Run `node recheck.mjs` to compare the event and baseline bars against the public
 
 ## How Solana is used
 
+This branch includes an [Anchor report verifier](anchor/README.md). Run the compiled program locally to register a SHA-256 receipt, verify an exported CSV as an independent reader and reject an edited copy.
+
 The records identify a Solana mainnet token by mint and a DEX pool by its on-chain address. The replay compares observations for that mint in independently addressed pools. An isolated finding applies to the sampled pools only. Shared highs in one aggregate interval do not establish that the trades occurred in the same second.
