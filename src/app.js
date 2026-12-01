@@ -301,8 +301,11 @@ const receiptCatalog = JSON.parse(byId("receipts").textContent);
 const references = byId("verify-reference");
 for (const entry of receiptCatalog.entries) references.add(new Option(entry.label, entry.digest));
 const fileInput = byId("verify-file");
+const csvExamples = JSON.parse(byId("csv-examples").textContent);
+let referenceBeforeExample = null;
 let verificationRun = 0;
 function useVerificationLink(params) {
+  referenceBeforeExample = null;
   references.querySelector("[data-link]")?.remove();
   const expected = params.get("sha256");
   if (expected !== null && !receiptCatalog.entries.some(entry => entry.digest === expected)) {
@@ -351,6 +354,22 @@ async function checkFile() {
     if (run === verificationRun) status.textContent = "Verification unavailable. The file or receipt could not be verified. Try a current browser.";
   }
 }
-fileInput.addEventListener("change", checkFile);
-references.addEventListener("change", checkFile);
+document.querySelectorAll("[data-csv-example]").forEach(button => button.addEventListener("click", () => {
+  const kind = button.dataset.csvExample;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([csvExamples[kind]], "winston-" + kind + ".csv", {type:"text/csv"}));
+  referenceBeforeExample ??= references.value;
+  references.value = csvExamples.reference;
+  fileInput.files = transfer.files;
+  checkFile();
+}));
+fileInput.addEventListener("change", () => {
+  if (referenceBeforeExample !== null) references.value = referenceBeforeExample;
+  referenceBeforeExample = null;
+  checkFile();
+});
+references.addEventListener("change", () => {
+  referenceBeforeExample = null;
+  checkFile();
+});
 openCase();

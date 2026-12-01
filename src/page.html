@@ -64,6 +64,11 @@
     <section id="verify" aria-labelledby="verify-title">
       <h2 id="verify-title">Verify a <em>CSV.</em></h2>
       <p>Choose an evidence file to check its exact bytes. The file stays in your browser.</p>
+      <div class="verify-examples" role="group" aria-label="WINSTON verification examples">
+        <p>Try the same WINSTON report twice. The edited copy changes the PumpSwap move from <strong>+5.83%</strong> to <strong>+9.83%</strong>.</p>
+        <button type="button" data-csv-example="original">Check original CSV</button>
+        <button type="button" data-csv-example="edited">Check edited CSV</button>
+      </div>
       <div class="verify-fields">
         <label>Evidence CSV <input id="verify-file" type="file" accept=".csv,text/csv" aria-describedby="verify-size"></label>
         <label>Compare with <select id="verify-reference"><option value="">Find a signed recorded report</option></select></label>
@@ -76,5 +81,6 @@
   </main>
   <script type="application/json" id="cases">WICKCHECK_DATA</script>
   <script type="application/json" id="receipts">WICKCHECK_RECEIPTS</script>
+  <script type="application/json" id="csv-examples">WICKCHECK_CSV_EXAMPLES</script>
   <script type="module">/* WICKCHECK_JS */</script>
 </body></html>
