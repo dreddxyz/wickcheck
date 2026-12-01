@@ -21,7 +21,7 @@ function poolLabel(pool) {
   label.append(mark, pool.name + (current.chartPool === pool.address ? " (your chart)" : ""));
   return label;
 }
-let current, pools, times, selected, report;
+let current, pools, times, selected, report, checkpoints;
 function setRule(rule) {
   byId("side").value = rule.side;
   byId("threshold").value = String(rule.threshold);
@@ -79,6 +79,21 @@ function renderCase(example, inspectTime = example.event) {
   byId("close-count").textContent = report.held + " / " + pools.length;
   const extreme = report.side === "down" ? "low" : "high";
   renderPoolMoves(extreme);
+  checkpoints = analyzeCloses(example, report);
+  byId("follow-rule").textContent = "Pools closing " + (report.side === "down" ? "at or below " : "at or above ") + report.label +
+    " vs. their pre-spike close. Select a close to inspect its candle below.";
+  byId("follow-closes").replaceChildren(...checkpoints.map(point => {
+    const button = el("button", "");
+    button.type = "button";
+    button.dataset.start = point.start;
+    button.disabled = !point.observed;
+    const when = point.minutesAfter ? "+" + point.minutesAfter + " min" : "Spike close";
+    const count = point.observed ? point.atLevel + " / " + point.observed : "—";
+    const coverage = point.pending ? "Not closed at capture" : point.observed + " of " + pools.length + " observed";
+    button.append(el("span", when), el("strong", count), el("small", clock(point.close) + " UTC · " + coverage));
+    button.addEventListener("click", () => inspect(times.indexOf(point.start)));
+    return button;
+  }));
   const ranked = [...report.rows].sort((a,b) => report.side === "down" ? a.change-b.change : b.change-a.change);
   const first = ranked[0];
   byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
@@ -129,6 +144,7 @@ function inspect(index) {
   byId("scrub").setAttribute("aria-valuetext", utc(t));
   byId("selected-time").textContent = clock(t) + " UTC";
   byId("table-time").textContent = utc(t);
+  for (const button of byId("follow-closes").children) button.setAttribute("aria-pressed", String(Number(button.dataset.start) === t));
   byId("jump").disabled = t === current.event;
   byId("pool-rows").replaceChildren(...pools.map(p => {
     const bar = p.bars.get(t), row = el("tr", "");
@@ -273,6 +289,11 @@ byId("csv").addEventListener("click", async () => {
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
+  for (const point of checkpoints.slice(1)) {
+    const result = point.observed ? point.atLevel + "/" + point.observed + " observed pools met " + report.label :
+      (point.pending ? "candle had not closed at capture" : "no observed closes");
+    lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
+  }
   for (const row of report.rows) {
     lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
   }

@@ -96,6 +96,15 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
 #verify { margin:28px 0; padding:clamp(16px,3vw,34px); border:1px solid var(--rule); border-top:3px solid var(--violet); background:var(--ink); scroll-margin-top:12px }
 #verify h2 { font:900 clamp(28px,4vw,48px)/1 var(--heavy); letter-spacing:-.06em }
 #verify h2 em { color:var(--violet); font-style:normal }
+.follow-up { margin:24px 0 }
+.follow-up p { color:var(--muted); margin:6px 0 12px }
+#follow-closes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+#follow-closes button { display:grid; text-align:left; align-content:start; gap:5px; padding:12px; color:var(--paper); background:var(--ink); border:1px solid var(--rule) }
+#follow-closes button[aria-pressed=true] { border-color:var(--acid); box-shadow:inset 0 2px var(--acid) }
+#follow-closes button:disabled { color:var(--muted); cursor:default }
+#follow-closes strong { color:var(--violet); font:800 26px/1 var(--heavy) }
+#follow-closes small { color:var(--muted); font:12px/1.4 var(--mono) }
+@media(max-width:620px) { #follow-closes { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .verify-examples { margin:16px 0; padding:0 0 16px; border-bottom:1px solid var(--rule) }
 .verify-examples p { margin:0 0 10px }
 .verify-examples button { padding:8px 12px; border:1px solid var(--violet); background:var(--ink); color:var(--violet); font-weight:650 }
@@ -189,6 +198,11 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
     <div class="controls"><div class="time"><label for="scrub">Inspect interval</label><output id="selected-time" for="scrub"></output></div><input id="scrub" type="range" min="0" max="0" value="0" step="1"><button id="jump" type="button">Jump to spike</button></div></section>
+    <section class="follow-up" aria-labelledby="follow-title">
+      <h2 id="follow-title">Did the move last?</h2>
+      <p id="follow-rule"></p>
+      <div id="follow-closes" role="group" aria-label="Inspect a closing interval"></div>
+    </section>
     <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><a id="share-link" href="#isolated">Replay link</a><button type="button" id="copy-link">Copy replay link</button><button type="button" id="csv">Download evidence (.csv)</button><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
     <p id="csv-reference" hidden>Share this <a id="csv-verify-link">verification link</a> with the original CSV.</p>
@@ -334,10 +348,15 @@ export const defaultRule = { side: "up", threshold: 5 };
 export const thresholds = [1, 3, 5, 10];
 export const changePct = (value, baseline) => 100 * ((value - baseline) / baseline);
 
+function meetsLevel(price, baseline, side, threshold) {
+  const sign = side === "down" ? -1 : 1;
+  const boundary = baseline * (100 + sign * threshold) / 100;
+  return sign * (price - boundary) >= -Number.EPSILON * Math.max(price, boundary);
+}
+
 export function analyzeEvent(example, rule = defaultRule) {
   const down = rule.side === "down";
   if ((!down && rule.side !== "up") || !thresholds.includes(rule.threshold)) throw new Error("Unsupported replay rule.");
-  const sign = down ? -1 : 1;
   const label = (down ? "−" : "+") + rule.threshold + "%";
   const priceIndex = down ? 3 : 2;
   const rows = example.pools.map(pool => {
@@ -345,14 +364,32 @@ export function analyzeEvent(example, rule = defaultRule) {
     const candle = pool.candles.find(row => row[0] === example.event);
     const extreme = candle[priceIndex], close = candle[4];
     // Compare in price space, with a roundoff allowance at the exact boundary.
-    const boundary = baseline * (100 + sign * rule.threshold) / 100;
-    const meets = price => sign * (price - boundary) >= -Number.EPSILON * Math.max(price, boundary);
+    const meets = price => meetsLevel(price, baseline, rule.side, rule.threshold);
     return { address: pool.address, name: pool.name, baseline, extreme, close, volume: candle[5],
       change: changePct(extreme, baseline), closeChange: changePct(close, baseline),
       touched: meets(extreme), held: meets(close), source: pool.source };
   });
   return { ...rule, label, priceIndex, rows, touched: rows.filter(r => r.touched).length,
     held: rows.filter(r => r.held).length };
+}
+
+export function analyzeCloses(example, report) {
+  const capturedAt = Date.parse(example.retrievedAt) / 1000;
+  return [0, 1, 2, 3].map(offset => {
+    const start = example.event + offset * example.interval;
+    const close = start + example.interval;
+    const pending = close > capturedAt;
+    let observed = 0, atLevel = 0;
+    if (!pending) {
+      for (const [index, pool] of example.pools.entries()) {
+        const bar = pool.candles.find(row => row[0] === start && row[5] > 0);
+        if (!bar) continue;
+        observed++;
+        if (meetsLevel(bar[4], report.rows[index].baseline, report.side, report.threshold)) atLevel++;
+      }
+    }
+    return {start, close, pending, observed, atLevel, minutesAfter: offset * example.interval / 60};
+  });
 }
 
 export function replayHash(example, report) {
@@ -477,7 +514,7 @@ function poolLabel(pool) {
   label.append(mark, pool.name + (current.chartPool === pool.address ? " (your chart)" : ""));
   return label;
 }
-let current, pools, times, selected, report;
+let current, pools, times, selected, report, checkpoints;
 function setRule(rule) {
   byId("side").value = rule.side;
   byId("threshold").value = String(rule.threshold);
@@ -535,6 +572,21 @@ function renderCase(example, inspectTime = example.event) {
   byId("close-count").textContent = report.held + " / " + pools.length;
   const extreme = report.side === "down" ? "low" : "high";
   renderPoolMoves(extreme);
+  checkpoints = analyzeCloses(example, report);
+  byId("follow-rule").textContent = "Pools closing " + (report.side === "down" ? "at or below " : "at or above ") + report.label +
+    " vs. their pre-spike close. Select a close to inspect its candle below.";
+  byId("follow-closes").replaceChildren(...checkpoints.map(point => {
+    const button = el("button", "");
+    button.type = "button";
+    button.dataset.start = point.start;
+    button.disabled = !point.observed;
+    const when = point.minutesAfter ? "+" + point.minutesAfter + " min" : "Spike close";
+    const count = point.observed ? point.atLevel + " / " + point.observed : "—";
+    const coverage = point.pending ? "Not closed at capture" : point.observed + " of " + pools.length + " observed";
+    button.append(el("span", when), el("strong", count), el("small", clock(point.close) + " UTC · " + coverage));
+    button.addEventListener("click", () => inspect(times.indexOf(point.start)));
+    return button;
+  }));
   const ranked = [...report.rows].sort((a,b) => report.side === "down" ? a.change-b.change : b.change-a.change);
   const first = ranked[0];
   byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
@@ -585,6 +637,7 @@ function inspect(index) {
   byId("scrub").setAttribute("aria-valuetext", utc(t));
   byId("selected-time").textContent = clock(t) + " UTC";
   byId("table-time").textContent = utc(t);
+  for (const button of byId("follow-closes").children) button.setAttribute("aria-pressed", String(Number(button.dataset.start) === t));
   byId("jump").disabled = t === current.event;
   byId("pool-rows").replaceChildren(...pools.map(p => {
     const bar = p.bars.get(t), row = el("tr", "");
@@ -729,6 +782,11 @@ byId("csv").addEventListener("click", async () => {
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
+  for (const point of checkpoints.slice(1)) {
+    const result = point.observed ? point.atLevel + "/" + point.observed + " observed pools met " + report.label :
+      (point.pending ? "candle had not closed at capture" : "no observed closes");
+    lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
+  }
   for (const row of report.rows) {
     lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
   }

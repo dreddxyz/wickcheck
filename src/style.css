@@ -89,6 +89,15 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
 #verify { margin:28px 0; padding:clamp(16px,3vw,34px); border:1px solid var(--rule); border-top:3px solid var(--violet); background:var(--ink); scroll-margin-top:12px }
 #verify h2 { font:900 clamp(28px,4vw,48px)/1 var(--heavy); letter-spacing:-.06em }
 #verify h2 em { color:var(--violet); font-style:normal }
+.follow-up { margin:24px 0 }
+.follow-up p { color:var(--muted); margin:6px 0 12px }
+#follow-closes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+#follow-closes button { display:grid; text-align:left; align-content:start; gap:5px; padding:12px; color:var(--paper); background:var(--ink); border:1px solid var(--rule) }
+#follow-closes button[aria-pressed=true] { border-color:var(--acid); box-shadow:inset 0 2px var(--acid) }
+#follow-closes button:disabled { color:var(--muted); cursor:default }
+#follow-closes strong { color:var(--violet); font:800 26px/1 var(--heavy) }
+#follow-closes small { color:var(--muted); font:12px/1.4 var(--mono) }
+@media(max-width:620px) { #follow-closes { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .verify-examples { margin:16px 0; padding:0 0 16px; border-bottom:1px solid var(--rule) }
 .verify-examples p { margin:0 0 10px }
 .verify-examples button { padding:8px 12px; border:1px solid var(--violet); background:var(--ink); color:var(--violet); font-weight:650 }

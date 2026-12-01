@@ -27,6 +27,8 @@ Select a case to see its event verdict. Drag the interval slider, use the arrow 
 
 ## Reproduce the numbers
 
+**Did the move last?** compares the event close and the next three candle closes against the same pre-spike baseline. Each count is a separate observation. A pool can fall back and later cross the level again. Only pools with a traded candle at that time enter its denominator. Each checkpoint shows its closing time in UTC and opens the corresponding interval in the evidence table. Copying the findings includes the follow-up counts.
+
 Run `node build.mjs` with Node.js 20 or later from this directory. No packages, API key, or network access are required. The build compares every plotted OHLCV row with the saved provider response, verifies mint orientation and adjacent baseline and event bars with positive volume, and checks that the two case labels follow the stated threshold. It then generates a self-contained `index.html`. Keep the sibling `data/` folder to use the saved-response links.
 
 For each pool, the reference is the **close of the candle immediately preceding the event**. The signed change is `100 × (price − reference close) / reference close`. An upward check uses the high, a downward check uses the low, and both compare the close separately with the same threshold. The reference stays fixed when scrubbing. The chart leaves gaps where no positive-volume candle was captured. Each pool has one vote. Candle volume covers the full interval and gives no trade size at the extreme.
