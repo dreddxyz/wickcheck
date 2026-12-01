@@ -38,3 +38,16 @@ test("a modified receipt or another publisher cannot confirm a match", async () 
   await assert.rejects(compareReport(first.digest,null,[{...first,label:"Another report"}],publisher));
   await assert.rejects(compareReport(first.digest,null,[first],"00".repeat(32)));
 });
+
+test("the demonstration changes one digit of the signed PumpSwap move", async () => {
+  const [original, edited] = await Promise.all(["original", "edited"].map(kind => data("winston-" + kind + ".csv")));
+  const winston = cases.find(example => example.id === "isolated");
+  assert.equal(original, evidenceCSV(winston, analyzeEvent(winston)));
+  assert.match(original, /,5\.826023215873422,/);
+  assert.equal(edited, original.replace(",5.826023215873422,", ",9.826023215873422,"));
+  const reference = await hash(original);
+  const match = await compareReport(reference, reference, receipts, publisher);
+  assert.ok(match.entry);
+  assert.equal(match.state, "match");
+  assert.equal((await compareReport(await hash(edited), reference, receipts, publisher)).state, "different");
+});
