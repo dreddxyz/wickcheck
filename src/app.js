@@ -7,7 +7,7 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
 const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
-const pct = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+const pct = n => (n >= 0 ? "+" : "") + n.toFixed(n !== 0 && Math.abs(n) < 0.01 ? 4 : 2) + "%";
 const move = (p, bar) => 100 * (bar[2] / p.base - 1);
 const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
 function link(text, href) {
@@ -43,6 +43,10 @@ function openCase() {
   byId("interpretation").textContent = hits.length === 1
     ? ranked[0].name + " reached " + pct(ranked[0].n) + ". The next-highest move among the sampled pools was " + pct(ranked[1].n) + "."
     : "The highs of the sampled pools ranged from " + pct(ranked.at(-1).n) + " to " + pct(ranked[0].n) + " in the same interval.";
+  if (hits.length === 1) {
+    const p = hits[0], closeMove = 100 * (p.bars.get(current.event)[4] / p.base - 1);
+    byId("interpretation").textContent += " That first pool closed the interval at " + pct(closeMove) + " vs. its baseline.";
+  }
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("plot-desc").textContent = current.interval / 60 + "-minute candle highs · % relative to each pool’s close at the end of the " + clock(current.baseline) + " UTC interval";
   byId("method").textContent = "We compare each pool’s highest USD price in the spike interval with its own close from the immediately preceding interval. A rise of at least 5% counts as a spike. Gaps indicate missing candles or zero reported volume. The verdict covers only these sampled pools. Aggregated highs do not show trade order, fill size at the high or intent.";
