@@ -2,13 +2,12 @@
 const cases = JSON.parse(document.getElementById("cases").textContent);
 const byId = id => document.getElementById(id);
 const colors = ["#e2ff27", "#c295fa", "#f4ece5"];
-const threshold = 5;
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
 const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
 const pct = n => (n >= 0 ? "+" : "") + n.toFixed(n !== 0 && Math.abs(n) < 0.01 ? 4 : 2) + "%";
-const move = (p, bar) => 100 * (bar[2] / p.base - 1);
+const move = (p, bar) => changePct(bar[report.priceIndex], p.base);
 const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
 function link(text, href) {
   const a = el("a", text, "source");
@@ -22,15 +21,21 @@ function poolLabel(pool) {
   label.append(mark, pool.name);
   return label;
 }
-let current, pools, times, selected;
+let current, pools, times, selected, report;
+function setRule(rule) {
+  byId("side").value = rule.side;
+  byId("threshold").value = String(rule.threshold);
+}
 let pendingLookup;
 function openCase() {
   pendingLookup?.abort();
   byId("lookup-status").textContent = "";
+  setRule(defaultRule);
   renderCase(cases.find(c => "#" + c.id === location.hash) || cases[0]);
 }
-function renderCase(example) {
+function renderCase(example, inspectTime = example.event) {
   current = example;
+  report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
   byId("replay").hidden = false;
   byId("feedback").textContent = "";
   pools = current.pools.map((p, i) => {
@@ -40,24 +45,25 @@ function renderCase(example) {
   const start = Math.max(current.event - 4 * current.interval, Math.min(...pools.flatMap(p => [...p.bars.keys()])));
   const end = Math.min(current.event + 4 * current.interval, Math.max(...pools.flatMap(p => [...p.bars.keys()])));
   times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
-  selected = times.indexOf(current.event);
-  const hits = pools.filter(p => move(p, p.bars.get(current.event)) >= threshold);
+  selected = times.indexOf(inspectTime);
   byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event);
-  byId("verdict").textContent = hits.length === 1 ? "One pool crossed +5%." : hits.length + " pools crossed +5%.";
-  byId("hit-count").textContent = hits.length;
+  byId("verdict").textContent = (report.touched === 1 ? "One pool" : report.touched + " pools") + " touched " + report.label + ".";
+  byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
-  const ranked = pools.map(p => ({name:p.name, n:move(p,p.bars.get(current.event))})).sort((a,b) => b.n-a.n);
-  byId("interpretation").textContent = hits.length === 1
-    ? ranked[0].name + " reached " + pct(ranked[0].n) + ". The next-highest move among the sampled pools was " + pct(ranked[1].n) + "."
-    : "The highs of the sampled pools ranged from " + pct(ranked.at(-1).n) + " to " + pct(ranked[0].n) + " in the same interval.";
-  if (hits.length === 1) {
-    const p = hits[0], closeMove = 100 * (p.bars.get(current.event)[4] / p.base - 1);
-    byId("interpretation").textContent += " That first pool closed the interval at " + pct(closeMove) + " vs. its baseline.";
-  }
+  byId("close-count").textContent = report.held + " / " + pools.length;
+  const extreme = report.side === "down" ? "low" : "high";
+  const ranked = [...report.rows].sort((a,b) => report.side === "down" ? a.change-b.change : b.change-a.change);
+  const first = ranked[0];
+  byId("interpretation").textContent = first.name + " reached " + pct(first.change) + " and closed at " + pct(first.closeChange) +
+    " relative to its previous close. The other sampled " + (ranked.length === 2 ? "pool reached " : "pools reached ") +
+    ranked.slice(1).map(r => pct(r.change)).join(" and ") + ".";
   if (current.skipped?.length) byId("interpretation").textContent += " Excluded for missing traded candles: " + current.skipped.join(", ") + ".";
   byId("legend").replaceChildren(...pools.map(poolLabel));
-  byId("plot-desc").textContent = current.interval / 60 + "-minute candle highs · % relative to each pool’s close at the end of the " + clock(current.baseline) + " UTC interval";
-  byId("method").textContent = "We compare each pool’s highest USD price in the spike interval with its own close from the immediately preceding interval. A rise of at least 5% counts as a spike. Gaps indicate missing candles or zero reported volume. The verdict covers only these sampled pools. Aggregated highs do not show trade order, fill size at the high or intent.";
+  byId("extreme-title").textContent = "Interval " + extreme;
+  byId("plot-title").textContent = (report.side === "down" ? "Low" : "High") + " vs. pre-spike close";
+  byId("chart").setAttribute("aria-label", "Pool " + extreme + "s vs. prior close. The table lists exact figures for the selected interval.");
+  byId("plot-desc").textContent = current.interval / 60 + "-minute candle " + extreme + "s · % relative to each pool’s close for the " + clock(current.baseline) + " UTC interval";
+  byId("method").textContent = "For each sampled pool we compare the event candle’s " + extreme + " and closing USD price with its own previous close. A move of " + report.label + " or further counts. Missing trades leave gaps. Each pool has one vote. Volume covers the whole candle. These bars cannot establish the order, size or intent of trades at the extreme.";
   byId("mint").replaceChildren("Solana mint ", el("code", current.mint), " · Captured " + current.retrievedAt);
   byId("sources").replaceChildren(...pools.map(p => {
     const row = el("li", ""); row.append(p.name + " · ", link("API request", p.source));
@@ -81,8 +87,10 @@ function inspect(index) {
     const name = el("td",""); name.append(poolLabel(p));
     const source = el("td",""); source.append(link("Pool", "https://www.geckoterminal.com/solana/pools/" + p.address));
     const change = bar ? move(p, bar) : null;
-    row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[2]) : "No observation"),
-      el("td", bar ? pct(change) : "—", change >= threshold ? "hit" : ""), el("td", bar ? dollars.format(bar[5]) : "—"), source);
+    const close = bar ? changePct(bar[4], p.base) : null;
+    const marked = n => bar && (report.side === "down" ? -n : n) >= report.threshold - 1e-12 ? "hit" : "";
+    row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[report.priceIndex]) : "No observation"),
+      el("td", bar ? pct(change) : "—",marked(change)), el("td", bar ? pct(close) : "—",marked(close)), el("td", bar ? dollars.format(bar[5]) : "—"), source);
     return row;
   }));
   drawChart();
@@ -94,7 +102,8 @@ function drawChart() {
   canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
   const c = canvas.getContext("2d"); c.scale(scale, scale);
   const values = pools.flatMap(p => times.filter(t => p.bars.has(t)).map(t => move(p,p.bars.get(t))));
-  const min = Math.min(...values,0), max = Math.max(...values,threshold);
+  const level = report.side === "down" ? -report.threshold : report.threshold;
+  const min = Math.min(...values,0,level), max = Math.max(...values,0,level);
   const rough = (max-min)/4, unit = 10 ** Math.floor(Math.log10(rough));
   const step = ([1,2,2.5,5,10].find(n => n*unit>=rough) || 10)*unit;
   const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step;
@@ -107,6 +116,7 @@ function drawChart() {
     c.fillStyle="#aeb6a7";c.textAlign="right";c.fillText(+n.toFixed(2)+"%",left-9,y(n)+4);
     c.strokeStyle=n===0?"#67735b":"#343a31";line(left,y(n),right,y(n));
   }
+  c.strokeStyle="#c298f1";c.setLineDash([6,5]);line(left,y(level),right,y(level));c.setLineDash([]);
   const eventX = x(times.indexOf(current.event));
   c.fillStyle="#e2ff271a";c.fillRect(eventX-7,top,14,bottom-top);
   c.fillStyle="#e2ff27";c.textAlign="center";c.fillText("SPIKE",eventX,14);
@@ -121,6 +131,7 @@ function drawChart() {
     times.forEach((t,i)=>{const b=p.bars.get(t);if(!b)return;c.beginPath();c.arc(x(i),y(move(p,b)),i===selected?4:2.4,0,Math.PI*2);c.fill();});
   }
 }
+for (const id of ["side","threshold"]) byId(id).addEventListener("change", () => renderCase(current, times[selected]));
 document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => {
   if (location.hash === "#" + b.dataset.case) openCase();
   else location.hash = b.dataset.case;
@@ -174,10 +185,9 @@ new ResizeObserver(() => {
 }).observe(masthead.parentElement);
 byId("copy").addEventListener("click", async () => {
   const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
-    "Event candle high vs. the previous close in each sampled pool."];
-  for (const p of pools) {
-    const b = p.bars.get(current.event);
-    lines.push(p.name + " " + pct(move(p, b)) + " · " + dollars.format(b[5]) + " volume", p.source);
+    report.held + "/" + pools.length + " still met " + report.label + " at close."];
+  for (const row of report.rows) {
+    lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
   }
   if (current.skipped?.length) lines.push("Excluded for missing traded candles: " + current.skipped.join(", "));
   lines.push("Solana mint " + current.mint, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
@@ -197,7 +207,7 @@ function save(blob, extension) {
 }
 byId("card").addEventListener("click", () => {
   const sheet = document.createElement("canvas");
-  paintSpikeCard(sheet, current);
+  paintSpikeCard(sheet, current, report);
   sheet.toBlob(blob => { if(blob){save(blob,"png");byId("feedback").textContent="Saved spike card."; } }, "image/png");
 });
 openCase();

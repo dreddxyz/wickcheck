@@ -1,11 +1,9 @@
-export function paintSpikeCard(sheet, example) {
+import { analyzeEvent } from "./evidence.mjs";
+
+export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
   const ink = "#181618", acid = "#e2ff27", violet = "#c298f1";
   const utc = new Date(example.event * 1000).toISOString().slice(0,16).replace("T"," ") + " UTC";
-  const moves = example.pools.map(p => {
-    const baseline = p.candles.find(row => row[0] === example.baseline)[4];
-    return 100 * (p.candles.find(row => row[0] === example.event)[2] / baseline - 1);
-  });
-  const hits = moves.filter(n => n >= 5).length;
+  const hits = report.touched;
   const paper = hits === 1 ? violet : acid;
   sheet.width = 1200; sheet.height = 675;
   const ctx = sheet.getContext("2d");
@@ -22,13 +20,13 @@ export function paintSpikeCard(sheet, example) {
   ctx.restore();
   box(30,178,1140,337,paper);
   text(example.symbol,55,286,'900 100px "Arial Black", Arial',ink,1060);
-  text(hits + " / " + moves.length + " pools",58,372,"italic 75px Arial",ink,1000);
-  moves.forEach((v,i) => {
+  text(hits + " / " + report.rows.length + " pools touched " + report.label,58,372,"italic 75px Arial",ink,1060);
+  report.rows.forEach((row,i) => {
     const x = 60 + 75*i;
     box(x,410,58,58,ink);
-    box(x+5,415,48,48,v >= 5 ? (paper === acid ? violet : acid) : paper);
+    box(x+5,415,48,48,row.touched ? (paper === acid ? violet : acid) : paper);
   });
-  text("Pools above +5% vs. prior close",32,570,"italic bold 42px Arial",acid,1130);
+  text(report.held + " / " + report.rows.length + " still met " + report.label + " at the close",32,570,"italic bold 42px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana",33,612,"24px Consolas, monospace","#f0ece4",1120);
   text("On-chain data provided by " + (example.provider || "GeckoTerminal"),33,650,"20px Arial","#ccc6cc",1100);
   // A fixed paper grain keeps the two evidence prints visually consistent.

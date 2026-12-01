@@ -14,7 +14,7 @@
       <button data-case="isolated" aria-pressed="true"><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button data-case="shared" aria-pressed="false"><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
-    <p class="caption">Pools above +5% vs. prior close</p>
+    <p class="caption">Compare two recorded +5% spikes, or investigate your own.</p>
     <h2 class="lookup-title">Check your own spike</h2>
     <form id="lookup-form">
       <label>Solana token mint<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" placeholder="Paste token address"></label>
@@ -24,11 +24,12 @@
     </form>
     <p id="lookup-status" role="status"></p>
     <div id="replay">
-    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>Pools above threshold</small></div></section>
+    <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
+    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div></section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
     <div class="controls"><div class="time"><label for="scrub">Inspect interval</label><output id="selected-time" for="scrub"></output></div><input id="scrub" type="range" min="0" max="0" value="0" step="1"><button id="jump" type="button">Jump to spike</button></div></section>
-    <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th>Interval high</th><th>Move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
+    <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
     <details><summary>Method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul></div></details>
     </div>
