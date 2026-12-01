@@ -17,7 +17,7 @@ async function getJSON(url, signal) {
   return response.json();
 }
 
-export async function lookupSpike({ mint, time, minutes }, signal, request = getJSON) {
+export async function lookupSpike({ mint, time, minutes }, signal, request = getJSON, base = api) {
   mint = mint.trim();
   if (!isAddress(mint)) throw new Error("Enter a Solana token mint address (32 bytes in base58).");
   if (![1, 5, 15].includes(minutes)) throw new Error("Choose a supported candle interval.");
@@ -29,7 +29,7 @@ export async function lookupSpike({ mint, time, minutes }, signal, request = get
   const baseline = event - interval;
   const now = Math.floor(Date.now() / 1000);
   if (event + interval > now) throw new Error("Select a completed UTC candle. This interval has not closed yet.");
-  const catalog = await request(api + "/tokens/" + mint + "/pools?include=dex", signal);
+  const catalog = await request(base + "/tokens/" + mint + "/pools?include=dex", signal);
   if (!Array.isArray(catalog.data)) throw new Error("The pool catalog could not be read.");
   const listed = new Map();
   for (const p of catalog.data) {
@@ -47,7 +47,7 @@ export async function lookupSpike({ mint, time, minutes }, signal, request = get
     const name = (pool.relationships?.dex?.data?.id || "Pool") + " · " + address.slice(0, 6);
     const cutoff = Math.min(event + interval * 5, Math.floor(now / interval) * interval) - 1;
     const params = new URLSearchParams({ aggregate: minutes, currency: "usd", token: mint, before_timestamp: cutoff, limit: 10 });
-    const source = api + "/pools/" + address + "/ohlcv/minute?" + params;
+    const source = base + "/pools/" + address + "/ohlcv/minute?" + params;
     const raw = await request(source, signal);
     const token = [raw.meta?.base, raw.meta?.quote].find(t => t?.address === mint);
     if (!token || !Array.isArray(raw.data?.attributes?.ohlcv_list)) throw new Error("The provider returned an unverifiable candle series.");

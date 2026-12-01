@@ -133,7 +133,7 @@ byId("lookup-form").addEventListener("submit", async e => {
   byId("replay").hidden = true;
   document.querySelectorAll("[data-case]").forEach(b => b.setAttribute("aria-pressed", "false"));
   const status = byId("lookup-status");
-  status.textContent = "Checking pool activity on GeckoTerminal…";
+  status.textContent = "Checking Solana pool activity…";
   try {
     const input = {
       mint: byId("lookup-mint").value,
@@ -149,7 +149,7 @@ byId("lookup-form").addEventListener("submit", async e => {
     if (controller.signal.aborted) return;
     history.replaceState(null, "", location.href.split("#")[0]);
     renderCase(result);
-    status.textContent = "Live lookup · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
+    status.textContent = "Live lookup via " + (result.provider || "GeckoTerminal") + " · " + result.pools.length + " of " + (result.pools.length + result.skipped.length) + " sampled pools had comparable candles.";
   } catch (error) {
     if (controller.signal.aborted) return;
     status.textContent = error instanceof TypeError ? "Unable to reach GeckoTerminal. For a local search, run node serve.mjs and open its URL." : error.message;
