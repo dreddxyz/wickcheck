@@ -1,0 +1,6 @@
+[programs.localnet]
+wickcheck_receipt = "5DA2SvWFpwfpUrtCsQRsgh5FJthLJKeUg4dmRW8WzBM2"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
