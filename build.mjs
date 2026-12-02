@@ -12,12 +12,16 @@ const [original, edited] = await Promise.all(["original", "edited"].map(kind => 
 const reference = createHash("sha256").update(original).digest("hex");
 if (!JSON.parse(receipts).some(entry => entry.digest === reference)) throw new Error("Missing signed reference for the CSV examples.");
 const dom = await read("src/dom.js");
+const motion = await read("src/motion.js");
+const transition = (await read("src/transition.html")).replace("/* WICKCHECK_MOTION */", () => motion);
 const page = (await read("src/page.html"))
+  .replace("<!-- WICKCHECK_TRANSITION -->", () => transition)
   .replace("/* WICKCHECK_CSS */", () => css)
   .replace("WICKCHECK_DATA", () => JSON.stringify(cases).replaceAll("<", "\\u003c"))
   .replace("/* WICKCHECK_JS */", () => [dom, lookup, evidence, replay, card.replace(/^import [^\n]+ from "\.\/evidence\.mjs";\r?\n/m, ""), verifier, js].join("\n"));
 const verifyJs = await read("src/verify-page.js");
 const verifyPage = (await read("src/verify-page.html"))
+  .replace("<!-- WICKCHECK_TRANSITION -->", () => transition)
   .replace("/* WICKCHECK_CSS */", () => css)
   .replace("WICKCHECK_RECEIPTS", () => JSON.stringify({publisher:publisher.trim(), entries:JSON.parse(receipts)}).replaceAll("<", "\\u003c"))
   .replace("WICKCHECK_CSV_EXAMPLES", () => JSON.stringify({original, edited, reference}).replaceAll("<", "\\u003c"))

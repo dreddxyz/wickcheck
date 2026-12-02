@@ -34,6 +34,7 @@ function showSearch() {
 }
 function openCase() {
   pendingLookup?.abort();
+  wickMotion.finish();
   byId("lookup-form").querySelector("button").disabled = false;
   byId("lookup-status").textContent = "";
   const [id, query] = location.hash.slice(1).split("?");
@@ -271,6 +272,7 @@ function updateTimeLimit() {
 }
 function editSearch() {
   pendingLookup?.abort();
+  wickMotion.finish();
   byId("lookup-form").querySelector("button").disabled = false;
   byId("lookup-status").textContent = "";
   updateTimeLimit();
@@ -301,6 +303,7 @@ async function runLookup() {
   const submit = byId("lookup-form").querySelector("button");
   submit.disabled = true;
   status.textContent = "Checking Solana pool activity…";
+  wickMotion.loading();
   try {
     const input = {
       mint: byId("lookup-mint").value,
@@ -312,22 +315,32 @@ async function runLookup() {
     const endpoint = document.documentElement.dataset.lookup || (location.origin === "https://dreddxyz.github.io"
       ? "https://wickcheck-lookup.don-rail-a217ad.workers.dev/lookup" : "");
     if (endpoint) {
-      const response = await fetch(endpoint + "?" + new URLSearchParams(input), {signal:controller.signal});
+      const response = await fetch(endpoint + "?" + new URLSearchParams(input), {
+        signal:AbortSignal.any([controller.signal, AbortSignal.timeout(35000)])
+      });
       if (!response.headers.get("content-type")?.includes("application/json"))
         throw new Error("Live search is temporarily unavailable. Try again shortly or open a recorded replay.");
       result = await response.json();
       if (!response.ok) throw new Error(result.error);
     } else result = await lookupSpike(input, controller.signal);
     if (controller.signal.aborted) return;
-    renderCase(result);
-    history.replaceState(null, "", replayHash(result, report));
-    focusReport();
+    await transitionScreen(() => {
+      if (controller.signal.aborted) return;
+      wickMotion.finish();
+      renderCase(result);
+      history.replaceState(null, "", replayHash(result, report));
+      focusReport();
+    });
   } catch (error) {
     if (controller.signal.aborted) return;
     showSearch();
-    status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
+    status.textContent = error.name === "TimeoutError" ? "The lookup timed out. Try again or open a recorded replay." :
+      error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
   } finally {
-    if (pendingLookup === controller) submit.disabled = false;
+    if (pendingLookup === controller) {
+      submit.disabled = false;
+      wickMotion.finish();
+    }
   }
 }
 const scrub = byId("scrub");
@@ -356,7 +369,28 @@ byId("chart").addEventListener("click", e => {
   const index=Math.round((e.clientX-box.left-51)/(box.width-61)*(times.length-1));
   inspect(Math.min(times.length-1,Math.max(0,index)));
 });
-window.addEventListener("hashchange",openCase);
+let activeTransition;
+function transitionScreen(update) {
+  activeTransition?.skipTransition();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); return; }
+  if (!document.startViewTransition) { update(); wickMotion.pass(); return; }
+  const transition = document.startViewTransition(() => {
+    update();
+    wickMotion.pass();
+  });
+  activeTransition = transition;
+  transition.ready.catch(() => {}); // A rapid second navigation can skip this snapshot.
+  transition.finished.then(() => { if (activeTransition === transition) activeTransition = null; });
+  return transition.updateCallbackDone;
+}
+window.addEventListener("hashchange", () => {
+  const route = location.hash;
+  pendingLookup?.abort();
+  if (route.startsWith("#lookup?") || route.startsWith("#verify")) {
+    activeTransition?.skipTransition();
+    openCase();
+  } else transitionScreen(() => { if (location.hash === route) openCase(); });
+});
 window.addEventListener("resize",drawChart);
 const masthead = document.querySelector(".mast h1");
 new ResizeObserver(() => {
