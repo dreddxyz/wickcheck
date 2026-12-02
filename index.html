@@ -69,7 +69,9 @@ h2 { margin: 0; font: 800 24px/1.15 Arial,sans-serif; letter-spacing: -.045em }
 #lookup-form label:first-child { flex: 1 1 260px; min-width: 0 }
 #lookup-form input,#lookup-form select,#lookup-form button { min-width: 0; height: 43px; padding: 0 12px; border: 1px solid var(--rule); color: var(--paper); background: var(--ink) }
 #lookup-form button { background: var(--acid); color: var(--ink); border-color: var(--acid); font-weight: 750 }
-#lookup-status { color: var(--violet); margin: 10px 0 }
+#lookup-status { color:var(--violet); font-size:14px; line-height:1.4; block-size:2.8em; margin:4px 0 0; overflow:auto }
+html { scrollbar-gutter:stable }
+@media(max-width:600px) { #lookup-status { block-size:4.2em } }
 .summary { display: grid; grid-template-columns:minmax(0,1fr) auto; align-items: center; gap: 20px; margin: 24px 0; padding: 22px; background: var(--grain) var(--paper); color: var(--ink) }
 .moves { grid-column:1/-1; margin:0; padding:16px clamp(12px,2.5vw,32px); background:var(--ink); color:var(--paper) }
 .volume-share { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; border-top:1px solid var(--ink); padding-top:12px }
@@ -174,7 +176,7 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
 <body>
   <main>
     <nav class="site-nav" aria-label="Main navigation"><a class="wordmark" href="index.html">WickCheck</a><div><a href="#search" id="search-nav">Check a spike</a><a href="verify.html">Verify CSV</a></div></nav>
-    <div id="start-screen">
+    <div id="start-screen" hidden>
     <header class="mast">
       <h1>WickCheck</h1>
       <div class="mast-strip">
@@ -586,7 +588,8 @@ function openCase() {
   }
   setRule({ side, threshold });
   if (id === "lookup") {
-    showSearch();
+    // On a direct report URL, the search form is not an intermediate screen.
+    if (current) showSearch();
     byId("lookup-mint").value = params.get("mint") ?? "";
     byId("lookup-time").value = params.get("time") ?? "";
     byId("lookup-minutes").value = params.get("minutes") ?? "";
@@ -850,6 +853,7 @@ async function runLookup() {
     focusReport();
   } catch (error) {
     if (controller.signal.aborted) return;
+    showSearch();
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
   } finally {
     if (pendingLookup === controller) submit.disabled = false;

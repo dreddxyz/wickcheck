@@ -59,7 +59,8 @@ function openCase() {
   }
   setRule({ side, threshold });
   if (id === "lookup") {
-    showSearch();
+    // On a direct report URL, the search form is not an intermediate screen.
+    if (current) showSearch();
     byId("lookup-mint").value = params.get("mint") ?? "";
     byId("lookup-time").value = params.get("time") ?? "";
     byId("lookup-minutes").value = params.get("minutes") ?? "";
@@ -323,6 +324,7 @@ async function runLookup() {
     focusReport();
   } catch (error) {
     if (controller.signal.aborted) return;
+    showSearch();
     status.textContent = error instanceof TypeError ? "Unable to reach live search. Try again shortly or open a recorded replay." : error.message;
   } finally {
     if (pendingLookup === controller) submit.disabled = false;
