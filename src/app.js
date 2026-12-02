@@ -63,9 +63,11 @@ function openCase() {
     // On a direct report URL, the search form is not an intermediate screen.
     if (current) showSearch();
     byId("lookup-mint").value = params.get("mint") ?? "";
-    byId("lookup-time").value = params.get("time") ?? "";
-    byId("lookup-minutes").value = params.get("minutes") ?? "";
-    runLookup();
+    byId("lookup-minutes").value = params.get("minutes") ?? "1";
+    const historical = params.has("time");
+    setManualTime(historical);
+    if (historical) byId("lookup-time").value = params.get("time");
+    runLookup(historical ? byId("lookup-time").value : latestClosedTime(Number(byId("lookup-minutes").value) || 1));
     return;
   }
   const enteringReport = byId("replay").hidden;
@@ -260,7 +262,8 @@ document.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click"
 }));
 byId("lookup-form").addEventListener("submit", e => {
   e.preventDefault();
-  const query = new URLSearchParams({mint:byId("lookup-mint").value.trim(), time:byId("lookup-time").value, minutes:byId("lookup-minutes").value});
+  const query = new URLSearchParams({mint:byId("lookup-mint").value.trim(), minutes:byId("lookup-minutes").value});
+  if (byId("custom-time").checked) query.set("time", byId("lookup-time").value);
   const hash = "#lookup?" + query;
   if (location.hash === hash) openCase(); else location.hash = hash;
 });
@@ -268,7 +271,15 @@ function updateTimeLimit() {
   const minutes = Number(byId("lookup-minutes").value) || 1;
   const boundary = Math.floor(Date.now() / (minutes * 60000)) * minutes * 60000;
   byId("lookup-time").max = new Date(boundary - 60000).toISOString().slice(0,16);
-  return new Date(boundary - minutes * 60000).toISOString().slice(0,16);
+}
+function setManualTime(manual) {
+  const field = byId("lookup-time");
+  byId("custom-time").checked = manual;
+  byId("auto-time").hidden = manual;
+  field.hidden = field.disabled = !manual;
+  field.required = manual;
+  updateTimeLimit();
+  if (manual && !field.value) field.value = latestClosedTime(Number(byId("lookup-minutes").value) || 1);
 }
 function editSearch() {
   pendingLookup?.abort();
@@ -279,22 +290,19 @@ function editSearch() {
 }
 byId("lookup-form").addEventListener("input", editSearch);
 byId("lookup-form").addEventListener("focusin", updateTimeLimit);
-byId("last-candle").addEventListener("click", () => {
-  editSearch();
-  byId("lookup-time").value = updateTimeLimit();
-  byId("lookup-status").textContent = "Using the last completed candle in UTC.";
-});
+byId("custom-time").addEventListener("change", e => setManualTime(e.target.checked));
 updateTimeLimit();
 byId("chart-example").addEventListener("click", () => {
   editSearch();
   const sample = cases.find(c => c.id === "isolated");
+  setManualTime(true);
   byId("lookup-mint").value = sample.mint;
   byId("lookup-time").value = new Date(sample.event * 1000).toISOString().slice(0,16);
   byId("lookup-minutes").value = sample.interval / 60;
   byId("lookup-status").textContent = "Sample filled. Select Check spike to run the search.";
   byId("lookup-form").querySelector("button").focus({preventScroll:true});
 });
-async function runLookup() {
+async function runLookup(time) {
   pendingLookup?.abort();
   const controller = new AbortController();
   pendingLookup = controller;
@@ -307,7 +315,7 @@ async function runLookup() {
   try {
     const input = {
       mint: byId("lookup-mint").value,
-      time: byId("lookup-time").value,
+      time,
       minutes: Number(byId("lookup-minutes").value)
     };
     lookupWindow(input);
@@ -369,25 +377,14 @@ byId("chart").addEventListener("click", e => {
   const index=Math.round((e.clientX-box.left-51)/(box.width-61)*(times.length-1));
   inspect(Math.min(times.length-1,Math.max(0,index)));
 });
-let activeTransition;
 function transitionScreen(update) {
-  activeTransition?.skipTransition();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); return; }
-  if (!document.startViewTransition) { update(); wickMotion.pass(); return; }
-  const transition = document.startViewTransition(() => {
-    update();
-    wickMotion.pass();
-  });
-  activeTransition = transition;
-  transition.ready.catch(() => {}); // A rapid second navigation can skip this snapshot.
-  transition.finished.then(() => { if (activeTransition === transition) activeTransition = null; });
-  return transition.updateCallbackDone;
+  update();
+  wickMotion.pass();
 }
 window.addEventListener("hashchange", () => {
   const route = location.hash;
   pendingLookup?.abort();
   if (route.startsWith("#lookup?") || route.startsWith("#verify")) {
-    activeTransition?.skipTransition();
     openCase();
   } else transitionScreen(() => { if (location.hash === route) openCase(); });
 });

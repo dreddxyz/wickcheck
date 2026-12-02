@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { lookupSpike } from "./src/lookup.mjs";
+import { latestClosedTime, lookupSpike } from "./src/lookup.mjs";
+
+test("automatic time selects the last fully closed UTC candle across interval and day boundaries", () => {
+  const midnight = Date.parse("2026-12-02T00:00:00Z");
+  assert.equal(latestClosedTime(1, midnight), "2026-12-01T23:59");
+  assert.equal(latestClosedTime(5, midnight + 299999), "2026-12-01T23:55");
+  assert.equal(latestClosedTime(15, midnight + 899999), "2026-12-01T23:45");
+  assert.equal(latestClosedTime(15, midnight + 900000), "2026-12-02T00:00");
+});
 
 const read = async file => JSON.parse(await readFile(new URL("data/" + file, import.meta.url), "utf8"));
 const example = (await read("cases.json")).find(item => item.id === "shared");

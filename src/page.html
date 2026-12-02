@@ -40,11 +40,15 @@
     </div>
     <form id="lookup-form">
       <label>Solana mint or pool chart URL<input id="lookup-mint" type="text" required autocomplete="off" spellcheck="false" aria-describedby="chart-help" placeholder="Token mint, DEX Screener or GeckoTerminal link"></label>
-      <label>Date and time (UTC)<input id="lookup-time" type="datetime-local" required></label>
       <label>Candle interval<select id="lookup-minutes"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option></select></label>
+      <div class="lookup-when">
+        <label class="when-toggle"><input id="custom-time" type="checkbox" aria-controls="lookup-time"> Set UTC time manually</label>
+        <span id="auto-time">Latest closed candle</span>
+        <input id="lookup-time" type="datetime-local" aria-label="Historical candle time (UTC)" hidden disabled>
+      </div>
       <button type="submit">Check spike</button>
     </form>
-    <div id="chart-help"><button id="last-candle" type="button">Use last closed candle</button><button id="chart-example" type="button">Fill with a WINSTON example</button></div>
+    <div id="chart-help"><button id="chart-example" type="button">Fill with a WINSTON example</button></div>
     <p id="lookup-status" role="status"></p>
     <h2 class="examples-title">Explore a recorded spike</h2>
     <div class="case-switch" role="group" aria-label="Recorded examples">

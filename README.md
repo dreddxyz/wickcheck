@@ -5,7 +5,7 @@
 [![WINSTON: one of three sampled pools crossed five percent](media/winston.png)](data/provenance.md#winston--one-of-three-pools)
 [![USELESS: all three sampled pools crossed five percent](media/useless.png)](data/provenance.md#useless--three-of-three-pools)
 
-WickCheck helps an editor check a claim about a Solana price move before publishing it. Paste the DEX Screener or GeckoTerminal chart you saw and a UTC time. Compare that chart’s base token in the original pool and up to two peers. The report shows where the wick touched your level and how many pools still met it at close.
+WickCheck helps an editor check a claim about a Solana price move before publishing it. Paste a DEX Screener or GeckoTerminal chart to check its latest closed candle. For an older wick, select its UTC time. Compare that chart’s base token in the original pool and up to two peers. The report shows where the wick touched your level and how many pools still met it at close.
 
 ### Try the same candle two ways
 
@@ -21,7 +21,7 @@ For local development, run `node serve.mjs` and open [WickCheck on localhost](ht
 
 With Node.js 20.12+ the server reads the project’s optional, git-ignored `.env` on each search. Copy `.env.example` to `.env` and set `COINGECKO_PRO_API_KEY` for Analyst or `COINGECKO_DEMO_API_KEY` for Demo. Shell environment values take precedence for the same key. The server sends the key in an HTTP header to the matching CoinGecko host. Opening the HTML directly uses the public GeckoTerminal API.
 
-To check your own move, enter a Solana token mint or supported Solana pool chart URL, a UTC date and time, and a 1-, 5-, or 15-minute interval. Times snap down to the containing UTC candle. For a mint, WickCheck takes up to three pools from the provider’s current ranking. For a chart URL, it pins that pool and uses the next eligible peers. DEX Screener’s public pair endpoint resolves its lowercase chart links to case-sensitive Solana addresses. CoinGecko supplies the pool’s base mint and its candles. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools, including the pasted chart when supplied, are required.
+To check your own move, enter a Solana token mint or supported Solana pool chart URL. Check spike uses the most recently completed candle for the selected 1-, 5-, or 15-minute interval. For a historical move, enable **Set UTC time manually**. The report link preserves the candle that was checked. For a mint, WickCheck takes up to three pools from the provider’s current ranking. For a chart URL, it pins that pool and uses the next eligible peers. DEX Screener’s public pair endpoint resolves its lowercase chart links to case-sensitive Solana addresses. CoinGecko supplies the pool’s base mint and its candles. A pool needs positive-volume candles for both the event and the previous interval. At least two comparable pools, including the pasted chart when supplied, are required.
 
 Select a case to see its event verdict. Drag the interval slider, use the arrow keys while the slider is focused, or click the plot to inspect a candle. The evidence table follows that selection. **Jump to spike** restores the event candle. The PNG and copy buttons always export the event finding, and the text export includes the exact API URLs.
 
