@@ -17,6 +17,12 @@ async function getJSON(url, signal) {
   return response.json();
 }
 
+export function latestClosedTime(minutes, now = Date.now()) {
+  const interval = minutes * 60000;
+  const boundary = Math.floor(now / interval) * interval;
+  return new Date(boundary - interval).toISOString().slice(0, 16);
+}
+
 export function lookupWindow({ mint, time, minutes }) {
   mint = mint.trim();
   let chartPool, dexSlug;
