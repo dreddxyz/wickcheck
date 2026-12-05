@@ -71,7 +71,13 @@ function openCase() {
     return;
   }
   const enteringReport = byId("replay").hidden;
-  renderCase(cases.find(c => c.id === id) || cases[0]);
+  const saved = cases.find(c => c.id === id);
+  if (!saved) {
+    showSearch();
+    byId("lookup-status").textContent = "Unknown replay. Choose a recorded investigation or start a search.";
+    return;
+  }
+  renderCase(saved);
   if (enteringReport) focusReport();
 }
 function focusReport() {
@@ -95,10 +101,11 @@ function renderCase(example, inspectTime = example.event) {
   chartLink.hidden = !example.chartPool;
   if (example.chartPool) chartLink.href = "https://www.geckoterminal.com/solana/pools/" + example.chartPool;
   else chartLink.removeAttribute("href");
-  byId("report-origin").textContent = example.id === "lookup" ? "Live lookup · " + (example.provider || "GeckoTerminal") +
-    " · " + example.pools.length + " of " + (example.pools.length + example.skipped.length) + " sampled pools had comparable candles." : "Recorded replay";
+  const mode = example.id !== "lookup" ? "Recorded replay" : example.delivery === "cached" ? "Cached lookup" : "Live lookup";
+  byId("report-origin").textContent = mode + " · " + (example.provider || "GeckoTerminal") + " · Captured " + example.retrievedAt;
   document.title = example.symbol + " spike report | WickCheck";
   byId("csv-reference").hidden = true;
+  byId("digest-value").textContent = "Download this CSV to calculate its SHA-256 digest.";
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
   byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
   byId("replay").hidden = false;
@@ -112,7 +119,8 @@ function renderCase(example, inspectTime = example.event) {
   times = Array.from({length: 1 + (end - start) / current.interval}, (_, i) => start + i * current.interval);
   selected = times.indexOf(inspectTime);
   byId("case-meta").textContent = current.symbol + "  /  " + utc(current.event) + (current.chartPool ? "  /  chart base token" : "");
-  byId("verdict").textContent = report.touched + " of " + pools.length + " pools touched " + report.label + ".";
+  byId("verdict").textContent = report.movement;
+  byId("close-verdict").textContent = report.closing;
   byId("hit-count").textContent = report.touched;
   byId("pool-count").textContent = " / " + pools.length;
   byId("close-count").textContent = report.held + " / " + pools.length;
@@ -147,7 +155,15 @@ function renderCase(example, inspectTime = example.event) {
     byId("interpretation").textContent = "Your chart pool reached " + pct(own.change) + " and closed at " + pct(own.closeChange) +
       ". " + peers.filter(r => r.touched).length + " of " + peers.length + " comparable peer pools reached " + report.label + ".";
   }
-  if (current.skipped?.length) byId("interpretation").textContent += " Excluded for missing traded candles: " + current.skipped.join(", ") + ".";
+  byId("interpretation").textContent = analystSummary(example, report) + " " + byId("interpretation").textContent;
+  const quality = evidenceQuality(example);
+  const stats = [["Catalog returned",quality.returned ?? "N/A"],["Sampled",quality.sampled],["Comparable",quality.comparable],["Excluded",quality.excluded]];
+  byId("coverage-stats").replaceChildren(...stats.map(([label,value]) => {
+    const box = el("div", ""); box.append(el("dt",label),el("dd",value)); return box;
+  }));
+  byId("coverage-detail").textContent = example.interval/60 + "-minute candles in USD. " + quality.missing +
+    " missing traded observations across comparable pools in the displayed evidence window (" + utc(quality.start) + " – " + utc(quality.end) + ").";
+  byId("exclusions").replaceChildren(...(example.exclusions || []).map(x => el("li",x.name + " · " + x.reason)));
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("extreme-title").textContent = "Interval " + extreme;
   byId("plot-title").textContent = (report.side === "down" ? "Low" : "High") + " vs. pre-spike close";
@@ -158,8 +174,14 @@ function renderCase(example, inspectTime = example.event) {
   byId("sources").replaceChildren(...pools.map(p => {
     const row = el("li", ""); row.append(p.name + " · ", link("API request", p.source));
     if (p.file) row.append(" · ", link("Saved response", "data/" + p.file));
+    row.append(" · ", el("code",p.address));
     return row;
   }));
+  if (example.manifest) {
+    const item = el("li", "");
+    item.append(link("Full capture manifest, including the excluded pool", "data/" + example.manifest));
+    byId("sources").append(item);
+  }
   byId("scrub").max = times.length - 1;
   inspect(selected, true);
 }
@@ -197,9 +219,9 @@ function inspect(position, refresh = false) {
     const source = el("td",""); source.append(link("Pool", "https://www.geckoterminal.com/solana/pools/" + p.address));
     const change = bar ? move(p, bar) : null;
     const close = bar ? changePct(bar[4], p.base) : null;
-    const marked = n => bar && (report.side === "down" ? -n : n) >= report.threshold - 1e-12 ? "hit" : "";
+    const marked = price => bar && meetsLevel(price, p.base, report.side, report.threshold) ? "hit" : "";
     row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[report.priceIndex]) : "No observation"),
-      el("td", bar ? pct(change) : "—",marked(change)), el("td", bar ? pct(close) : "—",marked(close)), el("td", bar ? dollars.format(bar[5]) : "—"), source);
+      el("td", bar ? pct(change) : "—",marked(bar?.[report.priceIndex])), el("td", bar ? pct(close) : "—",marked(bar?.[4])), el("td", bar ? dollars.format(bar[5]) : "—"), source);
     return row;
   }));
   drawChart();
@@ -411,13 +433,14 @@ byId("csv").addEventListener("click", async () => {
     const digest = await fileDigest(bytes);
     if (report !== exportedReport) return;
     byId("csv-verify-link").href = "https://dreddxyz.github.io/wickcheck/verify.html#sha256=" + digest;
+    byId("digest-value").textContent = digest;
     byId("csv-reference").hidden = false;
   } catch {
     if (report === exportedReport) byId("feedback").textContent = "CSV saved. This browser could not generate a verification link.";
   }
 });
 byId("copy").addEventListener("click", async () => {
-  const lines = [current.symbol + " · " + utc(current.event), byId("verdict").textContent,
+  const lines = [report.movement + " · " + report.closing, analystSummary(current, report),
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
   for (const point of checkpoints.slice(1)) {
     const result = point.observed ? point.atLevel + "/" + point.observed + " observed pools met " + report.label :
@@ -427,7 +450,7 @@ byId("copy").addEventListener("click", async () => {
   for (const row of report.rows) {
     lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
   }
-  if (current.skipped?.length) lines.push("Excluded for missing traded candles: " + current.skipped.join(", "));
+  for (const x of current.exclusions || []) lines.push("Excluded: " + x.name + " · " + x.reason);
   lines.push("Solana mint " + current.mint, byId("share-link").href, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
@@ -446,7 +469,7 @@ function save(blob, extension, example = current) {
 byId("card").addEventListener("click", () => {
   const example = current, exportedReport = report;
   const sheet = document.createElement("canvas");
-  paintSpikeCard(sheet, example, exportedReport);
+  paintSpikeCard(sheet, example, exportedReport, byId("share-link").href);
   sheet.toBlob(blob => {
     if (!blob) return;
     save(blob, "png", example);

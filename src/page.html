@@ -55,6 +55,7 @@
       <button data-case="isolated"><small>Open replay →</small><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button data-case="shared"><small>Open replay →</small><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
+    <div class="field-notes"><a href="#split">WINSTON, four minutes later · a split verdict ↗</a><a href="#claudia">CLAUDIA · why one pool was excluded ↗</a></div>
     </div>
     <div id="replay" hidden>
       <nav class="report-tools" aria-label="Report navigation"><a class="back-search" href="#search">← Back to search</a>
@@ -62,9 +63,13 @@
       </nav>
       <h1 id="report-title" tabindex="-1"></h1><p id="report-origin"></p><a id="source-chart" target="_blank" rel="noreferrer" hidden>Open source pool chart ↗</a>
     <fieldset class="rule"><legend>Investigate this candle</legend><label>Direction <select id="side"><option value="up">Upward wick</option><option value="down">Downward wick</option></select></label><label>Move from previous close <select id="threshold"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> %</label></fieldset>
-    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div>
+    <section class="summary" aria-label="Case finding"><div><div class="meta" id="case-meta"></div><h2 id="verdict"></h2><strong id="close-verdict"></strong><h3>What the data actually says</h3><p id="interpretation"></p></div><div class="count"><div><strong id="hit-count"></strong><span id="pool-count"></span></div><small>pools touched the level</small><div class="closing-count" id="close-count"></div><small>still met it at close</small></div>
       <figure class="moves"><figcaption id="moves-caption"></figcaption><ul id="pool-moves"></ul></figure>
       <div class="volume-share"><strong id="volume-share"></strong><div><span id="volume-caption"></span><small id="volume-amounts"></small></div></div>
+    </section>
+    <section class="evidence-quality" aria-labelledby="quality-title"><h2 id="quality-title">Evidence quality</h2>
+      <dl id="coverage-stats"></dl><p id="coverage-detail"></p><ul id="exclusions"></ul>
+      <details><summary>How to read this sample</summary><p>The catalog ranks pools at lookup time. Historical pools may have disappeared or changed rank. Each comparable pool gets one vote against its own previous close. Volume covers the whole candle. Trades at the extreme, their order and the full Solana market are outside this measurement.</p></details>
     </section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
     <canvas id="chart" role="img" aria-label="Pool highs relative to each pool’s baseline. The table below lists exact figures for the selected interval."></canvas>
@@ -80,7 +85,7 @@
     <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><a id="share-link" href="#isolated">Replay link</a><button type="button" id="copy-link">Copy replay link</button><button type="button" id="csv">Download evidence (.csv)</button><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
     <p id="csv-reference" hidden>Share this <a id="csv-verify-link">verification link</a> with the original CSV.</p>
-    <details><summary>Method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul></div></details>
+    <details><summary>Provenance, method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul><p>CSV digest · <code id="digest-value"></code></p><p>Source responses document the prices. A matching digest confirms the exported bytes. The WINSTON 20:32 and USELESS fixtures also have signed publisher receipts. <a href="verify.html">Verify a CSV</a></p></div></details>
     </div>
     <footer><span>WickCheck</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a></footer>
   </main>

@@ -1,6 +1,6 @@
 import { analyzeEvent, volumeShareCaption, volumeShareText } from "./evidence.mjs";
 
-export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
+export function paintSpikeCard(sheet, example, report = analyzeEvent(example), replayURL = "") {
   const ink = "#181618", acid = "#e2ff27", violet = "#c298f1";
   const utc = new Date(example.event * 1000).toISOString().slice(0,16).replace("T"," ") + " UTC";
   const hits = report.touched;
@@ -19,8 +19,8 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
   ctx.fillStyle = acid; ctx.fillText("WickCheck",0,0);
   ctx.restore();
   box(30,178,1140,337,paper);
-  text(example.symbol,55,286,'900 100px "Arial Black", Arial',ink,1060);
-  text(hits + " / " + report.rows.length + " pools touched " + report.label,58,372,"italic 75px Arial",ink,1060);
+  text(example.symbol + "   /   " + report.movement.toUpperCase(),56,264,'900 62px Arial',ink,1080);
+  text(hits + " / " + report.rows.length + " comparable pools touched " + report.label,58,364,"italic 61px Arial",ink,1060);
   report.rows.forEach((row,i) => {
     const x = 60 + 75*i;
     box(x,410,58,58,ink);
@@ -28,9 +28,11 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example)) {
   });
   text(volumeShareText(report.volume),322,446,"bold 54px Arial",ink,800);
   text(volumeShareCaption(report.label),324,480,"28px Arial",ink,804);
-  text(report.held + " / " + report.rows.length + " still met " + report.label + " at the close",32,570,"italic bold 42px Arial",acid,1130);
-  text(utc + "   /   " + example.interval/60 + " min   /   Solana",33,612,"24px Consolas, monospace","#f0ece4",1120);
-  text("On-chain data provided by " + (example.provider || "GeckoTerminal"),33,650,"20px Arial","#ccc6cc",1100);
+  text(report.closing + "   /   " + report.held + " of " + report.rows.length + " at " + report.label + " or beyond",32,561,"italic bold 40px Arial",acid,1130);
+  text(utc + "   /   " + example.interval/60 + " min   /   Solana   /   Data: " + (example.provider || "GeckoTerminal by CoinGecko"),33,601,"24px Arial","#f0ece4",1120);
+  const replay = replayURL.replace(/^https:\/\//, "");
+  const lines = replay.match(/.{1,105}/g) || [];
+  lines.forEach((line,i) => text(line,33,630 + i*18,"17px Consolas, monospace","#e3dfe2",1130));
   // A fixed paper grain keeps the two evidence prints visually consistent.
   const raster = ctx.getImageData(0,0,sheet.width,sheet.height);
   let seed = 41;
