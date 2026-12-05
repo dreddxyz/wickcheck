@@ -11,7 +11,20 @@ WickCheck helps an editor check a claim about a Solana price move before publish
 
 On November 30 at 20:32 UTC, WINSTON touched **+5% in one of three pools** and closed above that level in **zero**. In the very same minute, **three of three** closed at least 5% below their previous close. Open the two preserved views or recheck the original PumpSwap chart with live CoinGecko data. [Upward wick](https://dreddxyz.github.io/wickcheck/#isolated) · [Downward wick](https://dreddxyz.github.io/wickcheck/#isolated?side=down) · [Check the original chart](https://dreddxyz.github.io/wickcheck/#lookup?mint=https%3A%2F%2Fdexscreener.com%2Fsolana%2Faso1pdfe7jqwlt2vdt4ry1qwubitduqhwrwtsd2vv2ps&time=2026-11-30T20%3A32&minutes=1)
 
-Set a threshold of 1%, 3%, 5% or 10% in either direction. A replay link preserves the rule and candle. Opening a live link rechecks the provider; its peer list can change. Download the CSV to keep the exact sample, price observations, capture time and source URLs used in a finding. The two recorded cases, chart and exports also work offline when opening `index.html`.
+Set a threshold of 1%, 3%, 5% or 10% in either direction. A replay link preserves the rule and candle. Opening a live link rechecks the provider and its peer list can change. Download the CSV to keep the exact sample, price observations, capture time and source URLs used in a finding. All four recorded cases, charts and exports work offline when opening `index.html`.
+
+### Two cases where the denominator matters
+
+| Recorded UTC candle | At +5% | At close | Share of comparable candle volume in touched pools |
+|---|---:|---:|---:|
+| [WINSTON, Nov 30 at 20:36, 1 min](https://dreddxyz.github.io/wickcheck/#split) | 2/3 | 1/3 | 97.57% |
+| [CLAUDIA, Dec 1 at 18:00, 15 min](https://dreddxyz.github.io/wickcheck/#claudia) | 2/2 | 2/2 | 100% |
+
+WINSTON uses a second candle from the original capture. For CLAUDIA, the provider returned 20 catalog entries. We sampled three pools and excluded one because it lacked a traded baseline. All raw responses, including the excluded pool, are listed in the [CLAUDIA manifest](data/claudia-capture.json).
+
+[![CLAUDIA shows catalog size, sample size and the excluded pool](media/coverage.png)](https://dreddxyz.github.io/wickcheck/#claudia)
+
+**Reading the verdict.** A comparison needs at least two pools. Zero touches means *Threshold not reached*. One touch means *Isolated wick*. If every comparable pool touches, the label is *Cross-pool move*. Any other multi-pool touch is *Mixed evidence*. The close is reported separately. Both USD prices and candle volume must pass validation. A missing traded candle stays a gap. Historical liquidity and token-wide market share are unknown from these candles.
 
 ## Use the replay
 
@@ -51,6 +64,18 @@ Open [Verify a CSV](https://dreddxyz.github.io/wickcheck/verify.html) and choose
 
 After downloading a live CSV, share the verification link shown below the export buttons through a trusted channel. Its SHA-256 fragment lets a reader compare an exact copy without repeating the market lookup. Anyone can create such a link. Only recorded receipts carry the fixture publisher’s Ed25519 signature. The comparison covers file integrity, including line endings, and does not attest to the accuracy of market prices.
 
-The [Anchor report verifier](anchor/README.md) registers exact CSV digests. The public site checks a signed snapshot of local LiteSVM receipts offline, without a wallet, RPC or transaction fee.
+The [Anchor report verifier](anchor/README.md) registers exact CSV digests. The public site checks a signed snapshot of local LiteSVM receipts offline, without a wallet, RPC or transaction fee. Signed references cover the original WINSTON 20:32 and USELESS cases. The extra cases and live exports can be verified against a digest shared through a trusted channel.
 
 The records identify a Solana mainnet token by mint and a DEX pool by its on-chain address. The replay compares observations for that mint in independently addressed pools. An isolated finding applies to the sampled pools only. Shared highs in one aggregate interval do not establish that the trades occurred in the same second.
+
+## Architecture and hackathon timeline
+
+The static browser app computes findings and exports locally. The lookup Worker validates the request, checks its cache and reserves one daily search before contacting CoinGecko. It requests the pool catalog and the selected mint’s USD candles. The browser uses the same analysis for live responses and recorded cases. An offline build checks the captured source data and reproduces the two site pages.
+
+| Date (2026) | Work in Git |
+|---|---|
+| December 1 | First project commits. Captured six pools, built replay and exports, and connected the budgeted Analyst lookup. The events themselves happened in November. |
+| December 2 | Added latest completed candle selection, historical time override and route transitions. |
+| December 5 | Added orientation and candle validation, coverage and exclusions, close-aware classifications, fresh captures, labeled cache delivery and research cards. |
+
+Run `node --test` for the regression suite and `node build.mjs` to reproduce the pages. The [demo storyboard](DEMO.md) and [release audit](FINAL_AUDIT.md) describe what the evidence can establish and what remains for submission.
