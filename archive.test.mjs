@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeEvent, analyzeCloses, evidenceQuality} from "./src/evidence.mjs";
+import {analyzeEvent, analyzeCloses, evidenceQuality, matchingArchive, comparePoolSets} from "./src/evidence.mjs";
 
 test("the archive reproduces its capture and follow-ups even on an earlier review clock", async t => {
   t.mock.method(Date, "now", () => Date.UTC(2025,0,1));
@@ -19,4 +19,22 @@ test("the later WINSTON event distinguishes unrequested follow-ups from actual t
   assert.deepEqual(analyzeCloses(split,analyzeEvent(split)).map(p => [p.requested,p.observed]),[[3,3],[3,3],[0,0],[0,0]]);
   const shared = evidenceQuality(cases.find(c => c.id === "shared"));
   assert.deepEqual([shared.missing,shared.outside],[2,0]);
+});
+
+test("archive matching requires the same mint, UTC bucket, interval and pinned pool", async () => {
+  const {cases} = await import("./verify.mjs");
+  const saved = cases.find(c => c.id === "claudia");
+  assert.equal(matchingArchive(cases, {...saved,id:"lookup"}),saved);
+  for (const mismatch of [{mint:"other"}, {event:saved.baseline}, {interval:60}, {chartPool:undefined}])
+    assert.equal(matchingArchive(cases,{...saved,...mismatch}),undefined);
+  const loose = cases.find(c => c.id === "isolated");
+  assert.equal(matchingArchive(cases,{...loose,chartPool:null}),loose);
+});
+
+test("pool overlap uses complete addresses even when names repeat or the order changes", () => {
+  const rows = addresses => addresses.map(address => ({address,name:"same DEX"}));
+  assert.deepEqual(comparePoolSets(rows(["a","b","c"]),rows(["c","d","a"])),{
+    retained:rows(["c","a"]), added:rows(["d"]), removed:rows(["b"])
+  });
+  assert.deepEqual(comparePoolSets(rows(["a"]),rows(["b"])).retained,[]);
 });

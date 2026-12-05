@@ -213,6 +213,10 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
 .evidence-quality p { max-width:80ch; line-height:1.5 }
 #exclusions:empty { display:none }
 .method code,#exclusions { overflow-wrap:anywhere }
+#archive-comparison { border-left:3px solid #c298f1; padding-left:1rem; margin-block:1.5rem }
+#compare-pools { overflow-wrap:anywhere; padding-left:1.25rem }
+#archive-comparison th { text-align:left }
+#archive-comparison table { min-width:36rem }
 @media(max-width:520px) { #coverage-stats { grid-template-columns:1fr 1fr } }
 </style>
 </head>
@@ -311,6 +315,7 @@ const wickMotion = (() => {
     <div id="chart-help"><button id="chart-example" type="button">Fill with a WINSTON example</button></div>
     <p id="lookup-status" role="status"></p>
     <h2 class="examples-title">Explore a recorded spike</h2>
+    <p><a href="https://dreddxyz.github.io/wickcheck/media/wickcheck-walkthrough.mp4">Watch the 2:59 walkthrough (English captions)</a></p>
     <div class="case-switch" role="group" aria-label="Recorded examples">
       <button data-case="isolated"><small>Open replay →</small><strong>WINSTON</strong><em>1 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button data-case="shared"><small>Open replay →</small><strong>USELESS</strong><em>3 / 3 pools</em><span class="squares" aria-hidden="true"><i></i><i></i><i></i></span></button>
@@ -329,6 +334,13 @@ const wickMotion = (() => {
     </section>
     <section class="evidence-quality" aria-labelledby="quality-title"><h2 id="quality-title">Evidence quality</h2>
       <dl id="coverage-stats"></dl><p id="coverage-detail"></p><ul id="exclusions"></ul>
+      <p><a id="recheck-candle" hidden>Recheck this candle with the current pool ranking →</a></p>
+      <section id="archive-comparison" aria-labelledby="compare-title" hidden>
+        <h3 id="compare-title">What changed since the recorded replay?</h3>
+        <div class="scroll"><table><thead><tr><th>Capture (UTC)</th><th>Touched</th><th>Held at close</th><th>Volume in touched pools</th></tr></thead><tbody id="compare-values"></tbody></table></div>
+        <p id="compare-overlap"></p><details><summary>Compare pool addresses</summary><ul id="compare-pools"></ul></details>
+        <p><a id="compare-original">Open the recorded replay →</a></p>
+      </section>
       <details><summary>How to read this sample</summary><p>The catalog ranks pools at lookup time. Historical pools may have disappeared or changed rank. Each comparable pool gets one vote against its own previous close. Volume covers the whole candle. Trades at the extreme, their order and the full Solana market are outside this measurement.</p></details>
     </section>
     <section class="plot" aria-labelledby="plot-title"><div class="plot-head"><div><h2 id="plot-title">High vs. pre-spike close</h2><p id="plot-desc"></p></div><div class="legend" id="legend"></div></div>
@@ -562,6 +574,21 @@ export function analystSummary(example, report) {
   return when + " UTC · " + example.symbol + " reached " + report.label + " versus the prior close in " +
     report.touched + " of " + n + " comparable pools over " + example.interval/60 + " min. " + held +
     " Those pools that touched the level accounted for " + volumeShareText(report.volume) + " of comparable candle volume.";
+}
+
+export function matchingArchive(archives, current) {
+  return archives.find(saved => saved.mint === current.mint && saved.interval === current.interval &&
+    saved.event === current.event && (saved.chartPool ?? null) === (current.chartPool ?? null));
+}
+
+export function comparePoolSets(recorded, current) {
+  const before = new Set(recorded.map(pool => pool.address));
+  const after = new Set(current.map(pool => pool.address));
+  return {
+    retained: current.filter(pool => before.has(pool.address)),
+    added: current.filter(pool => !before.has(pool.address)),
+    removed: recorded.filter(pool => !after.has(pool.address))
+  };
 }
 
 export function analyzeEvent(example, rule = defaultRule) {
@@ -814,11 +841,14 @@ function renderCase(example, inspectTime = example.event) {
   if (example.chartPool) chartLink.href = "https://www.geckoterminal.com/solana/pools/" + example.chartPool;
   else chartLink.removeAttribute("href");
   const mode = example.id !== "lookup" ? "Recorded replay" : example.delivery === "cached" ? "Cached lookup" : "Live lookup";
-  byId("report-origin").textContent = mode + " · " + (example.provider || "GeckoTerminal") + " · Captured " + example.retrievedAt;
+  const analyst = example.provider === "CoinGecko";
+  byId("report-origin").replaceChildren(mode + " · ", link(analyst ? "Powered by CoinGecko API" : "On-chain data provided by GeckoTerminal",
+    analyst ? "https://www.coingecko.com/en/api/" : "https://www.geckoterminal.com/"), " · Captured " + example.retrievedAt);
   document.title = example.symbol + " spike report | WickCheck";
   byId("csv-reference").hidden = true;
   byId("digest-value").textContent = "Download this CSV to calculate its SHA-256 digest.";
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
+  renderComparison(example, report);
   byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
   byId("replay").hidden = false;
   byId("feedback").textContent = "";
@@ -898,6 +928,37 @@ function renderCase(example, inspectTime = example.event) {
   }
   byId("scrub").max = times.length - 1;
   inspect(selected, true);
+}
+function renderComparison(example, analysis) {
+  const recheck = byId("recheck-candle");
+  recheck.hidden = example.id === "lookup";
+  if (!recheck.hidden) recheck.href = replayHash({...example, id:"lookup"}, analysis);
+  const saved = example.id === "lookup" && matchingArchive(cases, example);
+  byId("archive-comparison").hidden = !saved;
+  if (!saved) return;
+  const previous = analyzeEvent(saved, analysis);
+  const groups = comparePoolSets(previous.rows, analysis.rows);
+  const rows = [[saved, previous], [example, analysis]].map(([capture, result]) => {
+    const row = el("tr", "");
+    const count = value => value + " / " + result.rows.length;
+    row.append(el("th", (capture === saved ? "Recorded · " : "Recheck · ") + utc(Date.parse(capture.retrievedAt)/1000)),
+      el("td", count(result.touched)), el("td", count(result.held)), el("td", volumeShareText(result.volume)));
+    return row;
+  });
+  byId("compare-values").replaceChildren(...rows);
+  byId("compare-overlap").textContent = groups.retained.length + " comparable pools in both captures. " +
+    (groups.added.length || groups.removed.length ? "The sample changed. Compare the denominators before quoting a difference." :
+    "Both captures cover the same pool addresses.") + " Both rows use " + analysis.label + " against each pool’s previous close.";
+  const list = [];
+  for (const [label, group] of [["In both",groups.retained],["Only in recheck",groups.added],["Only in recording",groups.removed]]) {
+    for (const pool of group) {
+      const item = el("li", "");
+      item.append(label + " · " + pool.name + " · ", link(pool.address,"https://www.geckoterminal.com/solana/pools/" + pool.address));
+      list.push(item);
+    }
+  }
+  byId("compare-pools").replaceChildren(...list);
+  byId("compare-original").href = replayHash(saved, previous);
 }
 function renderPoolMoves(extreme) {
   byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";

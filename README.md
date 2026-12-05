@@ -15,6 +15,8 @@ Set a threshold of 1%, 3%, 5% or 10% in either direction. A replay link preserve
 
 ### Two cases where the denominator matters
 
+Open a recorded report and choose **Recheck this candle with the current pool ranking** under Evidence quality. For a live lookup that matches an archive's mint, UTC candle, interval and pinned chart, WickCheck compares both captures under the selected rule. The table shows both denominators, touches, closes and volume shares. Expand the address list to see which pools appeared in either or both samples. A shared live link asks the provider again; the recorded replay and its source files remain fixed.
+
 | Recorded UTC candle | At +5% | At close | Share of comparable candle volume in touched pools |
 |---|---:|---:|---:|
 | [WINSTON, Nov 30 at 20:36, 1 min](https://dreddxyz.github.io/wickcheck/#split) | 2/3 | 1/3 | 97.57% |
@@ -79,3 +81,5 @@ The static browser app computes findings and exports locally. The lookup Worker 
 | December 5 | Added orientation and candle validation, coverage and exclusions, close-aware classifications, fresh captures, labeled cache delivery and research cards. |
 
 Run `node --test` for the regression suite and `node build.mjs` to reproduce the pages. The [demo storyboard](DEMO.md) and [release audit](FINAL_AUDIT.md) describe what the evidence can establish and what remains for submission.
+
+The optional release check uses Playwright Core and an installed Chrome. With `playwright-core` available to Node and the local server running, use `node qa/check-browser.cjs http://127.0.0.1:8843/`. Append `--live` to exercise one Analyst lookup and check its rendered counts against the returned candles. The browser check also verifies the hosted walkthrough link. Neither Playwright nor a live key is required for the offline build and Node suite.

@@ -70,6 +70,21 @@ export function analystSummary(example, report) {
     " Those pools that touched the level accounted for " + volumeShareText(report.volume) + " of comparable candle volume.";
 }
 
+export function matchingArchive(archives, current) {
+  return archives.find(saved => saved.mint === current.mint && saved.interval === current.interval &&
+    saved.event === current.event && (saved.chartPool ?? null) === (current.chartPool ?? null));
+}
+
+export function comparePoolSets(recorded, current) {
+  const before = new Set(recorded.map(pool => pool.address));
+  const after = new Set(current.map(pool => pool.address));
+  return {
+    retained: current.filter(pool => before.has(pool.address)),
+    added: current.filter(pool => !before.has(pool.address)),
+    removed: recorded.filter(pool => !after.has(pool.address))
+  };
+}
+
 export function analyzeEvent(example, rule = defaultRule) {
   const down = rule.side === "down";
   if ((!down && rule.side !== "up") || !thresholds.includes(rule.threshold)) throw new Error("Unsupported replay rule.");
