@@ -18,6 +18,8 @@ The deployed Analyst Worker returned WINSTON for 2026-11-30 20:32 UTC. Its Decem
 
 ## Assessment against the track
 
+The published Pages build passed the browser checks again. The walkthrough uses captures from that build, including the cached public recheck, and both actual verification outcomes. The H.264 video and AAC narration decoded in full. Runtime is 179 seconds, with a selectable English subtitle track. [Watch the walkthrough](https://dreddxyz.github.io/wickcheck/media/wickcheck-walkthrough.mp4)
+
 - **Usefulness.** An editor can answer a specific question with a shareable claim and inspectable numbers. The split and exclusion examples demonstrate when a headline needs qualification. Independent newsroom usage has not been measured.
 - **CoinGecko integration.** Catalog relationships, pool metadata and per-mint USD OHLCV drive the result. Losing the API disables new research. Recorded source responses remain available.
 - **Solana integration.** The investigation identifies native mints and pool addresses. The optional Anchor receipt demonstration runs in local LiteSVM. No public chain transaction is claimed.
