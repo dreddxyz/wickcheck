@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { cases } from "./verify.mjs";
 import { setTimeout as wait } from "node:timers/promises";
 
-const cases = JSON.parse(await readFile(new URL("data/cases.json", import.meta.url), "utf8"));
 const provider = process.argv[2] || "geckoterminal";
 assert.ok(["geckoterminal", "demo", "analyst"].includes(provider), "Use geckoterminal, demo or analyst.");
 const plan = {

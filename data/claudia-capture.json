@@ -1,0 +1,13 @@
+{
+  "address": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+  "time": "2026-12-01T18:00",
+  "minutes": 15,
+  "retrievedAt": "2026-12-05T01:34:31.834Z",
+  "sources": {
+    "https://api.geckoterminal.com/api/v2/networks/solana/pools/Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr": "claudia-source-1.json",
+    "https://api.geckoterminal.com/api/v2/networks/solana/tokens/2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM/pools?include=dex": "claudia-source-2.json",
+    "https://api.geckoterminal.com/api/v2/networks/solana/pools/Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr/ohlcv/minute?aggregate=15&currency=usd&token=2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM&before_timestamp=1796152499&limit=10": "claudia-source-3.json",
+    "https://api.geckoterminal.com/api/v2/networks/solana/pools/4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116/ohlcv/minute?aggregate=15&currency=usd&token=2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM&before_timestamp=1796152499&limit=10": "claudia-source-4.json",
+    "https://api.geckoterminal.com/api/v2/networks/solana/pools/EFpHW3G9BfcoA19yME8AmzaoCTVPgZ9juGsdRqDe1Hpf/ohlcv/minute?aggregate=15&currency=usd&token=2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM&before_timestamp=1796152499&limit=10": "claudia-source-5.json"
+  }
+}

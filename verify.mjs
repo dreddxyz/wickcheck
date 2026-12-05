@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { lookupSpike } from "./src/lookup.mjs";
+import { analyzeEvent } from "./src/evidence.mjs";
 
 const local = file => new URL(file, import.meta.url);
 const read = file => readFile(local(file), "utf8");
@@ -38,4 +40,24 @@ for (const example of cases) {
   }
   assert.ok(example.id === "isolated" ? hits.length === 1 : hits.length >= 2, "Evidence does not support case label");
   console.log(example.id + ": " + hits.length + "/" + addresses.size + " pools reached +5%");
+  const catalog = JSON.parse(await read("data/pools-" + example.symbol.toLowerCase() + ".json"));
+  example.catalogCount = catalog.data.length;
 }
+
+const capture = JSON.parse(await read("data/claudia-capture.json"));
+const claudia = await lookupSpike({
+  mint:"https://www.geckoterminal.com/solana/pools/" + capture.address, time:capture.time, minutes:capture.minutes
+}, undefined, async url => {
+  assert.ok(capture.sources[url], "Missing original response for " + url);
+  return JSON.parse(await read("data/" + capture.sources[url]));
+});
+claudia.id = "claudia";
+claudia.retrievedAt = capture.retrievedAt;
+claudia.manifest = "claudia-capture.json";
+for (const pool of claudia.pools) pool.file = capture.sources[pool.source];
+assert.deepEqual([claudia.pools.length, claudia.skipped.length, analyzeEvent(claudia).touched], [2,1,2]);
+const original = cases.find(c => c.id === "isolated");
+const mixed = {...original, id:"split", event:1796070960, baseline:1796070900};
+const split = analyzeEvent(mixed);
+assert.deepEqual([split.touched, split.held], [2,1]);
+cases.push(mixed, claudia);
