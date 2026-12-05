@@ -50,9 +50,8 @@ const claudia = await lookupSpike({
 }, undefined, async url => {
   assert.ok(capture.sources[url], "Missing original response for " + url);
   return JSON.parse(await read("data/" + capture.sources[url]));
-});
+}, undefined, undefined, () => Date.parse(capture.retrievedAt));
 claudia.id = "claudia";
-claudia.retrievedAt = capture.retrievedAt;
 claudia.manifest = "claudia-capture.json";
 for (const pool of claudia.pools) pool.file = capture.sources[pool.source];
 assert.deepEqual([claudia.pools.length, claudia.skipped.length, analyzeEvent(claudia).touched], [2,1,2]);

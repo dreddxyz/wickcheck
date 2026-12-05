@@ -16,7 +16,7 @@ test("coverage counts missing traded bars up to capture, excluding unclosed inte
   const event = 600, interval = 60;
   const candles = [360,420,480,540,600].map(t => [t,1,1,1,1,t === 420 ? 0 : 1]);
   const q = evidenceQuality({pools:[{candles}], skipped:["absent"], event, interval, retrievedAt:new Date(665000).toISOString()});
-  assert.deepEqual(q,{returned:null,sampled:2,excluded:1,comparable:1,missing:1,start:360,end:600});
+  assert.deepEqual(q,{returned:null,sampled:2,excluded:1,comparable:1,missing:1,outside:0,start:360,end:600});
 });
 test("the same WINSTON candle has one upward touch, but three downward closes", () => {
   const winston = cases.find(c => c.id === "isolated");

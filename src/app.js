@@ -102,11 +102,14 @@ function renderCase(example, inspectTime = example.event) {
   if (example.chartPool) chartLink.href = "https://www.geckoterminal.com/solana/pools/" + example.chartPool;
   else chartLink.removeAttribute("href");
   const mode = example.id !== "lookup" ? "Recorded replay" : example.delivery === "cached" ? "Cached lookup" : "Live lookup";
-  byId("report-origin").textContent = mode + " · " + (example.provider || "GeckoTerminal") + " · Captured " + example.retrievedAt;
+  const analyst = example.provider === "CoinGecko";
+  byId("report-origin").replaceChildren(mode + " · ", link(analyst ? "Powered by CoinGecko API" : "On-chain data provided by GeckoTerminal",
+    analyst ? "https://www.coingecko.com/en/api/" : "https://www.geckoterminal.com/"), " · Captured " + example.retrievedAt);
   document.title = example.symbol + " spike report | WickCheck";
   byId("csv-reference").hidden = true;
   byId("digest-value").textContent = "Download this CSV to calculate its SHA-256 digest.";
   report = analyzeEvent(example, {side: byId("side").value, threshold: Number(byId("threshold").value)});
+  renderComparison(example, report);
   byId("share-link").href = "https://dreddxyz.github.io/wickcheck/" + replayHash(example, report);
   byId("replay").hidden = false;
   byId("feedback").textContent = "";
@@ -139,7 +142,8 @@ function renderCase(example, inspectTime = example.event) {
     button.disabled = !point.observed;
     const when = point.minutesAfter ? "+" + point.minutesAfter + " min" : "Spike close";
     const count = point.observed ? point.atLevel + " / " + point.observed : "—";
-    const coverage = point.pending ? "Not closed at capture" : point.observed + " of " + pools.length + " observed";
+    const coverage = point.pending ? "Not closed at capture" : !point.requested ? "Outside captured series" :
+      point.observed + " of " + point.requested + " requested pools observed";
     button.append(el("span", when), el("strong", count), el("small", clock(point.close) + " UTC · " + coverage));
     button.addEventListener("click", () => inspect(times.indexOf(point.start)));
     return button;
@@ -162,7 +166,8 @@ function renderCase(example, inspectTime = example.event) {
     const box = el("div", ""); box.append(el("dt",label),el("dd",value)); return box;
   }));
   byId("coverage-detail").textContent = example.interval/60 + "-minute candles in USD. " + quality.missing +
-    " missing traded observations across comparable pools in the displayed evidence window (" + utc(quality.start) + " – " + utc(quality.end) + ").";
+    " missing traded observations inside the requested series. " + (quality.outside ? quality.outside + " pool intervals fall outside the capture. " : "") +
+    "Analysis window: " + utc(quality.start) + " – " + utc(quality.end) + ".";
   byId("exclusions").replaceChildren(...(example.exclusions || []).map(x => el("li",x.name + " · " + x.reason)));
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("extreme-title").textContent = "Interval " + extreme;
@@ -184,6 +189,37 @@ function renderCase(example, inspectTime = example.event) {
   }
   byId("scrub").max = times.length - 1;
   inspect(selected, true);
+}
+function renderComparison(example, analysis) {
+  const recheck = byId("recheck-candle");
+  recheck.hidden = example.id === "lookup";
+  if (!recheck.hidden) recheck.href = replayHash({...example, id:"lookup"}, analysis);
+  const saved = example.id === "lookup" && matchingArchive(cases, example);
+  byId("archive-comparison").hidden = !saved;
+  if (!saved) return;
+  const previous = analyzeEvent(saved, analysis);
+  const groups = comparePoolSets(previous.rows, analysis.rows);
+  const rows = [[saved, previous], [example, analysis]].map(([capture, result]) => {
+    const row = el("tr", "");
+    const count = value => value + " / " + result.rows.length;
+    row.append(el("th", (capture === saved ? "Recorded · " : "Recheck · ") + utc(Date.parse(capture.retrievedAt)/1000)),
+      el("td", count(result.touched)), el("td", count(result.held)), el("td", volumeShareText(result.volume)));
+    return row;
+  });
+  byId("compare-values").replaceChildren(...rows);
+  byId("compare-overlap").textContent = groups.retained.length + " comparable pools in both captures. " +
+    (groups.added.length || groups.removed.length ? "The sample changed. Compare the denominators before quoting a difference." :
+    "Both captures cover the same pool addresses.") + " Both rows use " + analysis.label + " against each pool’s previous close.";
+  const list = [];
+  for (const [label, group] of [["In both",groups.retained],["Only in recheck",groups.added],["Only in recording",groups.removed]]) {
+    for (const pool of group) {
+      const item = el("li", "");
+      item.append(label + " · " + pool.name + " · ", link(pool.address,"https://www.geckoterminal.com/solana/pools/" + pool.address));
+      list.push(item);
+    }
+  }
+  byId("compare-pools").replaceChildren(...list);
+  byId("compare-original").href = replayHash(saved, previous);
 }
 function renderPoolMoves(extreme) {
   byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";
@@ -444,7 +480,7 @@ byId("copy").addEventListener("click", async () => {
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
   for (const point of checkpoints.slice(1)) {
     const result = point.observed ? point.atLevel + "/" + point.observed + " observed pools met " + report.label :
-      (point.pending ? "candle had not closed at capture" : "no observed closes");
+      (point.pending ? "candle had not closed at capture" : point.requested ? "no observed closes" : "outside captured series");
     lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
   }
   for (const row of report.rows) {
