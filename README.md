@@ -1,6 +1,6 @@
 # WickCheck
 
-**[Open the live WickCheck demo](https://dreddxyz.github.io/wickcheck/)** · [Watch the 2:59 walkthrough](https://dreddxyz.github.io/wickcheck/media/wickcheck-walkthrough.mp4) · [Single-pool replay](https://dreddxyz.github.io/wickcheck/#isolated) · [Cross-pool replay](https://dreddxyz.github.io/wickcheck/#shared)
+**[Open the live WickCheck demo](https://dreddxyz.github.io/wickcheck/)** · [Single-pool replay](https://dreddxyz.github.io/wickcheck/#isolated) · [Cross-pool replay](https://dreddxyz.github.io/wickcheck/#shared)
 
 [![WINSTON: one of three sampled pools crossed five percent](media/winston.png)](data/provenance.md#winston--one-of-three-pools)
 [![USELESS: all three sampled pools crossed five percent](media/useless.png)](data/provenance.md#useless--three-of-three-pools)
@@ -82,4 +82,4 @@ The static browser app computes findings and exports locally. The lookup Worker 
 
 Run `node --test` for the regression suite and `node build.mjs` to reproduce the pages. The [demo storyboard](DEMO.md) and [release audit](FINAL_AUDIT.md) describe what the evidence can establish and what remains for submission.
 
-The optional release check uses Playwright Core and an installed Chrome. With `playwright-core` available to Node and the local server running, use `node qa/check-browser.cjs http://127.0.0.1:8843/`. Append `--live` to exercise one Analyst lookup and check its rendered counts against the returned candles. The browser check also verifies the hosted walkthrough link. Neither Playwright nor a live key is required for the offline build and Node suite.
+The optional release check uses Playwright Core and an installed Chrome. With `playwright-core` available to Node and the local server running, use `node qa/check-browser.cjs http://127.0.0.1:8843/`. Append `--live` to exercise one Analyst lookup and check its rendered counts against the returned candles. Neither Playwright nor a live key is required for the offline build and Node suite.

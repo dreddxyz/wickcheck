@@ -18,7 +18,7 @@ The deployed Analyst Worker returned WINSTON for 2026-11-30 20:32 UTC. Its Decem
 
 ## Assessment against the track
 
-The published Pages build passed the browser checks again. The walkthrough uses captures from that build, including the cached public recheck, and both actual verification outcomes. The H.264 video and AAC narration decoded in full. Runtime is 179 seconds, with a selectable English subtitle track. [Watch the walkthrough](https://dreddxyz.github.io/wickcheck/media/wickcheck-walkthrough.mp4)
+The published Pages build passed the browser checks again. The walkthrough uses captures from that build, including the cached public recheck, and both actual verification outcomes. The H.264 video and AAC narration decoded in full. Runtime is 179 seconds, with a selectable English subtitle track.
 
 - **Usefulness.** An editor can answer a specific question with a shareable claim and inspectable numbers. The split and exclusion examples demonstrate when a headline needs qualification. Independent newsroom usage has not been measured.
 - **CoinGecko integration.** Catalog relationships, pool metadata and per-mint USD OHLCV drive the result. Losing the API disables new research. Recorded source responses remain available.
@@ -26,4 +26,4 @@ The published Pages build passed the browser checks again. The walkthrough uses 
 - **Execution and presentation.** A visitor can go from chart to verdict, source, CSV and research card. An incomplete candle produces feedback. The public free allowance and capture labels are visible in the product or its documentation.
 - **Limits.** Up to three pools selected from the current catalog. Historical liquidity coverage, order of trades and volume executed at an extreme cannot be inferred. No token-wide verdict or trading recommendation is generated.
 
-**Submission readiness.** The demo, source, screenshots, environment template and dated timeline cover the technical package. For the required video field, publish the final cut on a platform accepted by the organizer (YouTube, Loom or X) and check it while signed out. The [storyboard](DEMO.md) follows the two contrasting recorded cases into the live denominator and CSV evidence. [Official Analytics, Data & Media listing](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
+**Submission readiness.** The demo, source, screenshots, environment template and dated timeline cover the technical package. For the required video field, provide a recording on a platform accepted by the organizer (YouTube, Loom or X) and check it while signed out. The [storyboard](DEMO.md) follows the two contrasting recorded cases into the live denominator and CSV evidence. [Official Analytics, Data & Media listing](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)

@@ -23,12 +23,6 @@ const assert = require("node:assert/strict");
       }
     }
     await page.goto(site + "#search");
-    const video = page.getByRole("link",{name:/walkthrough/});
-    await video.focus();
-    assert.ok(await video.evaluate(el => document.activeElement === el));
-    const media = await page.request.head(await video.getAttribute("href"));
-    assert.equal(media.status(),200);
-    assert.match(media.headers()["content-type"],/video\/mp4/);
     await page.goto(new URL("verify.html",site).href);
     for (const [id,expected] of [["original","Exact match"],["edited","File differs"]]) {
       await page.locator("[data-csv-example="+id+"]").click();
@@ -64,6 +58,6 @@ const assert = require("node:assert/strict");
       await page.waitForFunction(()=>location.hash === "#isolated?threshold=10" && document.querySelector("#archive-comparison").hidden);
     }
     assert.deepEqual(errors,[]);
-    console.log("Passed: four widths, four cases, capture boundary, video, CSV integrity" + (process.argv.includes("--live") ? ", Analyst recheck and return." : "."));
+    console.log("Passed: four widths, four cases, capture boundary, CSV integrity" + (process.argv.includes("--live") ? ", Analyst recheck and return." : "."));
   } finally {await browser.close();}
 })().catch(err => {console.error(err); process.exitCode = 1;});
