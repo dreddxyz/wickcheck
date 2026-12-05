@@ -1,9 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { analyzeEvent, analyzeCloses, volumeShareText } from "./src/evidence.mjs";
+import { analyzeEvent, analyzeCloses, classifyEvidence, evidenceQuality, volumeShareText } from "./src/evidence.mjs";
 
 const cases = JSON.parse(await readFile(new URL("data/cases.json", import.meta.url), "utf8"));
+test("pool agreement and the close are independent observations", () => {
+  for (const [n,t,h,move,close] of [
+    [1,1,1,"Insufficient data","Held at close"], [3,0,0,"Threshold not reached","Not held at close"],
+    [3,1,0,"Isolated wick","Not held at close"], [3,2,1,"Mixed evidence","Partially held"],
+    [2,2,2,"Cross-pool move","Held at close"]
+  ]) assert.deepEqual(classifyEvidence(n,t,h), {movement:move,closing:close});
+});
+
+test("coverage counts missing traded bars up to capture, excluding unclosed intervals", () => {
+  const event = 600, interval = 60;
+  const candles = [360,420,480,540,600].map(t => [t,1,1,1,1,t === 420 ? 0 : 1]);
+  const q = evidenceQuality({pools:[{candles}], skipped:["absent"], event, interval, retrievedAt:new Date(665000).toISOString()});
+  assert.deepEqual(q,{returned:null,sampled:2,excluded:1,comparable:1,missing:1,start:360,end:600});
+});
 test("the same WINSTON candle has one upward touch, but three downward closes", () => {
   const winston = cases.find(c => c.id === "isolated");
   const up = analyzeEvent(winston);

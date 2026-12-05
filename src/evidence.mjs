@@ -14,10 +14,49 @@ export function volumeShareText(volume) {
 
 export const volumeShareCaption = label => "of sampled candle volume in pools that touched " + label;
 
-function meetsLevel(price, baseline, side, threshold) {
+export function meetsLevel(price, baseline, side, threshold) {
   const sign = side === "down" ? -1 : 1;
   const boundary = baseline * (100 + sign * threshold) / 100;
   return sign * (price - boundary) >= -Number.EPSILON * Math.max(price, boundary);
+}
+
+export function classifyEvidence(comparable, touched, held) {
+  let movement = "Insufficient data";
+  if (comparable >= 2) {
+    if (touched === 0) movement = "Threshold not reached";
+    else if (touched === 1) movement = "Isolated wick";
+    else if (touched === comparable) movement = "Cross-pool move";
+    else movement = "Mixed evidence";
+  }
+  let closing = "Close data unavailable";
+  if (comparable > 0 && Number.isInteger(held)) {
+    if (held === 0) closing = "Not held at close";
+    else closing = held === touched ? "Held at close" : "Partially held";
+  }
+  return {movement, closing};
+}
+
+export function evidenceQuality(example) {
+  const comparable = example.pools.length;
+  const excluded = example.skipped?.length || 0;
+  const lastClosed = Math.floor(Date.parse(example.retrievedAt) / 1000 / example.interval) * example.interval - example.interval;
+  const start = example.event - 4 * example.interval;
+  const end = Math.min(example.event + 4 * example.interval, lastClosed);
+  let missing = 0;
+  for (const pool of example.pools) {
+    const observed = new Set(pool.candles.filter(r => r[5] > 0).map(r => r[0]));
+    for (let at = start; at <= end; at += example.interval) if (!observed.has(at)) missing++;
+  }
+  return {returned:example.catalogCount ?? null, sampled:comparable + excluded, excluded, comparable, missing, start, end};
+}
+
+export function analystSummary(example, report) {
+  const n = report.rows.length;
+  const when = new Date(example.event * 1000).toISOString().slice(0,16).replace("T", " ");
+  const held = report.touched ? report.held + " of those " + report.touched + " closed at or beyond it." : "No sampled close met the threshold.";
+  return when + " UTC · " + example.symbol + " reached " + report.label + " versus the prior close in " +
+    report.touched + " of " + n + " comparable pools over " + example.interval/60 + " min. " + held +
+    " Those pools that touched the level accounted for " + volumeShareText(report.volume) + " of comparable candle volume.";
 }
 
 export function analyzeEvent(example, rule = defaultRule) {
@@ -38,8 +77,9 @@ export function analyzeEvent(example, rule = defaultRule) {
   const touched = rows.filter(row => row.touched);
   const sumVolume = subset => subset.reduce((sum, row) => sum + row.volume, 0);
   const volume = {touched: sumVolume(touched), total: sumVolume(rows)};
-  return { ...rule, label, priceIndex, rows, volume, touched: touched.length,
-    held: rows.filter(r => r.held).length };
+  const held = rows.filter(r => r.held).length;
+  return { ...rule, label, priceIndex, rows, volume, touched: touched.length, held,
+    ...classifyEvidence(rows.length, touched.length, held) };
 }
 
 export function analyzeCloses(example, report) {
