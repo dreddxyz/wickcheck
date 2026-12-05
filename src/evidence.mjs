@@ -36,18 +36,29 @@ export function classifyEvidence(comparable, touched, held) {
   return {movement, closing};
 }
 
+// Each provider request ends before its pinned timestamp. A later capture date
+// does not extend the requested series when another event reuses the archive.
+function seriesCutoff(pool) {
+  const before = pool.source && new URL(pool.source).searchParams.get("before_timestamp");
+  return before ? Number(before) : Infinity;
+}
+
 export function evidenceQuality(example) {
   const comparable = example.pools.length;
   const excluded = example.skipped?.length || 0;
   const lastClosed = Math.floor(Date.parse(example.retrievedAt) / 1000 / example.interval) * example.interval - example.interval;
   const start = example.event - 4 * example.interval;
   const end = Math.min(example.event + 4 * example.interval, lastClosed);
-  let missing = 0;
+  let missing = 0, outside = 0;
   for (const pool of example.pools) {
     const observed = new Set(pool.candles.filter(r => r[5] > 0).map(r => r[0]));
-    for (let at = start; at <= end; at += example.interval) if (!observed.has(at)) missing++;
+    const cutoff = seriesCutoff(pool);
+    for (let at = start; at <= end; at += example.interval) {
+      if (at >= cutoff) outside++;
+      else if (!observed.has(at)) missing++;
+    }
   }
-  return {returned:example.catalogCount ?? null, sampled:comparable + excluded, excluded, comparable, missing, start, end};
+  return {returned:example.catalogCount ?? null, sampled:comparable + excluded, excluded, comparable, missing, outside, start, end};
 }
 
 export function analystSummary(example, report) {
@@ -88,15 +99,17 @@ export function analyzeCloses(example, report) {
     const start = example.event + offset * example.interval;
     const close = start + example.interval;
     const pending = close > capturedAt;
-    let observed = 0, atLevel = 0;
+    let observed = 0, atLevel = 0, requested = 0;
     if (!pending) {
       for (const [index, pool] of example.pools.entries()) {
+        if (start >= seriesCutoff(pool)) continue;
+        requested++;
         const bar = pool.candles.find(row => row[0] === start && row[5] > 0);
         if (!bar) continue;
         observed++;
         if (meetsLevel(bar[4], report.rows[index].baseline, report.side, report.threshold)) atLevel++;
       }
     }
-    return {start, close, pending, observed, atLevel, minutesAfter: offset * example.interval / 60};
+    return {start, close, pending, requested, observed, atLevel, minutesAfter: offset * example.interval / 60};
   });
 }

@@ -139,7 +139,8 @@ function renderCase(example, inspectTime = example.event) {
     button.disabled = !point.observed;
     const when = point.minutesAfter ? "+" + point.minutesAfter + " min" : "Spike close";
     const count = point.observed ? point.atLevel + " / " + point.observed : "—";
-    const coverage = point.pending ? "Not closed at capture" : point.observed + " of " + pools.length + " observed";
+    const coverage = point.pending ? "Not closed at capture" : !point.requested ? "Outside captured series" :
+      point.observed + " of " + point.requested + " requested pools observed";
     button.append(el("span", when), el("strong", count), el("small", clock(point.close) + " UTC · " + coverage));
     button.addEventListener("click", () => inspect(times.indexOf(point.start)));
     return button;
@@ -162,7 +163,8 @@ function renderCase(example, inspectTime = example.event) {
     const box = el("div", ""); box.append(el("dt",label),el("dd",value)); return box;
   }));
   byId("coverage-detail").textContent = example.interval/60 + "-minute candles in USD. " + quality.missing +
-    " missing traded observations across comparable pools in the displayed evidence window (" + utc(quality.start) + " – " + utc(quality.end) + ").";
+    " missing traded observations inside the requested series. " + (quality.outside ? quality.outside + " pool intervals fall outside the capture. " : "") +
+    "Analysis window: " + utc(quality.start) + " – " + utc(quality.end) + ".";
   byId("exclusions").replaceChildren(...(example.exclusions || []).map(x => el("li",x.name + " · " + x.reason)));
   byId("legend").replaceChildren(...pools.map(poolLabel));
   byId("extreme-title").textContent = "Interval " + extreme;
@@ -444,7 +446,7 @@ byId("copy").addEventListener("click", async () => {
     report.held + "/" + pools.length + " still met " + report.label + " at close."];
   for (const point of checkpoints.slice(1)) {
     const result = point.observed ? point.atLevel + "/" + point.observed + " observed pools met " + report.label :
-      (point.pending ? "candle had not closed at capture" : "no observed closes");
+      (point.pending ? "candle had not closed at capture" : point.requested ? "no observed closes" : "outside captured series");
     lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
   }
   for (const row of report.rows) {
