@@ -39,6 +39,44 @@ test("custom UTC lookup reproduces the recorded cross-pool spike", async () => {
     assert.ok(high / close >= 1.05);
   }
 });
+
+test("the requested mint can be the quote asset while each candle is requested in USD", async () => {
+  const fixture = recordedRequest();
+  const result = await lookupSpike(input, undefined, async url => {
+    if (url.includes("/tokens/")) {
+      const swapped = structuredClone(catalog);
+      for (const {relationships:r} of swapped.data) [r.base_token,r.quote_token] = [r.quote_token,r.base_token];
+      return swapped;
+    }
+    assert.equal(new URL(url).searchParams.get("currency"),"usd");
+    const r = await fixture(url);
+    [r.meta.base,r.meta.quote] = [r.meta.quote,r.meta.base];
+    return r;
+  });
+  assert.equal(result.symbol,example.symbol);
+  assert.equal(result.pools.length,3);
+});
+
+for (const [label, change, reason] of [
+  ["wrong token", (r) => { r.meta.base.address = "different"; }, /orientation/],
+  ["duplicate bar", (r,row) => { r.data.attributes.ohlcv_list.push(row); }, /Duplicate/],
+  ["missing volume", (_r,row) => { row[5] = null; }, /Invalid/],
+  ["impossible high", (_r,row) => { row[2] = 0; }, /Invalid/],
+  ["untraded event", (_r,row) => { row[5] = 0; }, /Missing traded event/]
+]) {
+  test(label + " is excluded with a reason and kept out of the denominator", async () => {
+    const fixture = recordedRequest();
+    const target = example.pools[0].address;
+    const result = await lookupSpike(input, undefined, async url => {
+      const r = await fixture(url);
+      if (url.includes(target + "/ohlcv/")) change(r,r.data.attributes.ohlcv_list.find(row => row[0] === example.event));
+      return r;
+    });
+    assert.equal(result.pools.length,2);
+    assert.equal(result.exclusions[0].address,target);
+    assert.match(result.exclusions[0].reason,reason);
+  });
+}
 test("missing baseline reduces coverage and one comparable pool cannot support a verdict", async () => {
   const addresses = example.pools.map(p => p.address);
   const partial = await lookupSpike(input, undefined, recordedRequest(addresses.slice(0,1)));

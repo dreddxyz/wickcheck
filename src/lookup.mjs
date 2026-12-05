@@ -10,7 +10,7 @@ function isAddress(text) {
 }
 
 async function getJSON(url, signal) {
-  const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) });
+  const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)].filter(Boolean)) });
   if (response.status === 429) throw new Error("GeckoTerminal’s rate limit was reached. Wait a minute and try again.");
   if (response.status === 404) throw new Error("GeckoTerminal has no record for this address or pool.");
   if (!response.ok) throw new Error("GeckoTerminal returned HTTP " + response.status + ". Try again later.");
@@ -90,8 +90,8 @@ export async function lookupSpike(input, signal, request = getJSON, base = api, 
     listed.set(address, p);
     if (listed.size === 3) break;
   }
-  if (listed.size < 2) throw new Error("Fewer than two matching pools were found for this time in the current top-pools list.");
-  const pools = [], skipped = [];
+  if (listed.size < 2) throw new Error("Insufficient evidence: fewer than two matching pools were found for this time in the current top-pools list.");
+  const pools = [], skipped = [], exclusions = [];
   let symbol = mint.slice(0, 8);
   for (const [address, pool] of listed) {
     const name = (pool.relationships?.dex?.data?.id || "Pool") + " · " + address.slice(0, 6);
@@ -99,22 +99,40 @@ export async function lookupSpike(input, signal, request = getJSON, base = api, 
     const params = new URLSearchParams({ aggregate: minutes, currency: "usd", token: mint, before_timestamp: cutoff, limit: 10 });
     const source = base + "/pools/" + address + "/ohlcv/minute?" + params;
     const raw = await request(source, signal);
-    const token = [raw.meta?.base, raw.meta?.quote].find(t => t?.address === mint);
-    if (!token || !Array.isArray(raw.data?.attributes?.ohlcv_list)) throw new Error("The provider returned an unverifiable candle series.");
-    const candles = raw.data.attributes.ohlcv_list.filter(row =>
-      Array.isArray(row) && row.length === 6 && row.every(Number.isFinite) &&
-      row[0] % interval === 0 && row[0] >= event - interval * 4 && row[0] <= cutoff &&
-      row.slice(1).every(n => n > 0)
-    ).sort((a,b) => a[0] - b[0]);
-    if (!candles.some(r => r[0] === event) || !candles.some(r => r[0] === baseline)) {
-      if (address === chartPool) throw new Error("The chart pool had no comparable trades in both adjacent candles. Try a wider interval.");
+    const baseId = pool.relationships.base_token?.data?.id;
+    const quoteId = pool.relationships.quote_token?.data?.id;
+    const verified = baseId !== quoteId && baseId === "solana_" + raw.meta?.base?.address &&
+      quoteId === "solana_" + raw.meta?.quote?.address;
+    const rows = raw.data?.attributes?.ohlcv_list;
+    if (!Array.isArray(rows)) throw new Error("The provider returned an unreadable candle series.");
+    const seen = new Set(), candles = [];
+    let reason = verified ? "" : "Unverified token orientation";
+    for (const row of rows) {
+      if (!Array.isArray(row) || !Number.isSafeInteger(row[0])) { reason ||= "Malformed candle"; continue; }
+      const [at, open, high, low, close, volume] = row;
+      if (at < event - interval * 4 || at > cutoff) continue;
+      if (seen.has(at)) reason ||= "Duplicate candle timestamp";
+      seen.add(at);
+      if (row.length !== 6 || !row.every(Number.isFinite) || at % interval || low <= 0 ||
+          low > Math.min(open, close) || high < Math.max(open, close) || volume < 0) {
+        reason ||= "Invalid OHLCV values";
+      } else if (volume > 0) candles.push(row);
+    }
+    candles.sort((a,b) => a[0] - b[0]);
+    if (!candles.some(r => r[0] === event)) reason ||= "Missing traded event candle";
+    if (!candles.some(r => r[0] === baseline)) reason ||= "Missing traded baseline candle";
+    if (reason) {
+      if (address === chartPool) throw new Error("Insufficient evidence: the chart pool had no comparable series. " + reason + ". Try a wider interval.");
       skipped.push(name);
+      exclusions.push({address, name, reason});
       continue;
     }
+    const token = baseId === "solana_" + mint ? raw.meta.base : raw.meta.quote;
     symbol = token.symbol || symbol;
     pools.push({ name, address, candles, source });
   }
   if (pools.length < 2) throw new Error("Insufficient evidence: " + pools.length + " of " + listed.size +
-    " sampled pools had trades in both adjacent candles at " + new Date(event * 1000).toISOString().slice(0,16).replace("T"," ") + " UTC. Try a wider interval.");
-  return { id:"lookup", mint, chartPool, symbol, event, baseline, interval, pools, skipped, retrievedAt:new Date().toISOString() };
+    " sampled pools were comparable. " + exclusions.map(pool => pool.name + ": " + pool.reason).join("; ") + ". Try another candle or a wider interval.");
+  return { id:"lookup", mint, chartPool, symbol, event, baseline, interval, pools, skipped, exclusions,
+    catalogCount:catalog.data.length, retrievedAt:new Date().toISOString() };
 }

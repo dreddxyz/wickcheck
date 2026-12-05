@@ -41,9 +41,10 @@ export default {
     try { window = lookupWindow(input); }
     catch (error) { return failure(error.message, 400); }
     const asset = window.dexSlug ? "dex/" + window.dexSlug : window.chartPool ? "pool/" + window.chartPool : window.mint;
-    const cacheKey = new Request(url.origin + "/cache/" + asset + "/" + window.interval + "/" + window.event);
+    const closedFollowups = Math.min(3, Math.floor((window.now - window.event) / window.interval) - 1);
+    const cacheKey = new Request(url.origin + "/cache/v2/" + asset + "/" + window.interval + "/" + window.event + "/" + closedFollowups);
     const cached = await caches.default.match(cacheKey);
-    if (cached) return cached;
+    if (cached) return Response.json({ ...await cached.json(), delivery:"cached" }, {headers:publicHeaders});
     if (!env.COINGECKO_PRO_API_KEY || Date.now() >= Date.UTC(2027, 0, 1))
       return failure("Live search is unavailable. The recorded replays are still available.", 503);
     const budget = env.BUDGET.get(env.BUDGET.idFromName("public-search"));
@@ -71,7 +72,7 @@ export default {
       result.provider = "CoinGecko";
       const response = Response.json(result, { headers: { ...publicHeaders, "Cache-Control": "public, max-age=300" } });
       await caches.default.put(cacheKey, response.clone());
-      return response;
+      return Response.json({...result, delivery:"live"}, {headers:publicHeaders});
     } catch (error) { return failure(error.message, error.status ?? 422); }
   }
 };
