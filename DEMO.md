@@ -1,5 +1,7 @@
 # WickCheck · three-minute demo
 
+[Watch the narrated walkthrough](https://dreddxyz.github.io/wickcheck/media/wickcheck-walkthrough.mp4). The 2:59 cut uses screen captures from the published app, an actual public Worker lookup, English synthesized narration and selectable English captions.
+
 Seven chapters. Each row gives the on-screen action, an English voice-over and a short caption. Use the actual returned sample for a live lookup. A saved replay preserves its archived sample.
 
 | Time | Show | English voice-over | Caption |
