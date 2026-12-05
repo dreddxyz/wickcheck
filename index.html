@@ -378,7 +378,7 @@ export function latestClosedTime(minutes, now = Date.now()) {
   return new Date(boundary - interval).toISOString().slice(0, 16);
 }
 
-export function lookupWindow({ mint, time, minutes }) {
+export function lookupWindow({ mint, time, minutes }, nowMs = Date.now()) {
   mint = mint.trim();
   let chartPool, dexSlug;
   if (!isAddress(mint)) {
@@ -401,7 +401,7 @@ export function lookupWindow({ mint, time, minutes }) {
   const interval = minutes * 60;
   const event = Math.floor(ms / 1000 / interval) * interval;
   const baseline = event - interval;
-  const now = Math.floor(Date.now() / 1000);
+  const now = Math.floor(nowMs / 1000);
   if (event + interval > now) throw new Error("Select a completed UTC candle. This interval has not closed yet.");
   return { mint, chartPool, dexSlug, minutes, event, baseline, interval, now };
 }
@@ -414,8 +414,8 @@ async function publicPair(slug, signal) {
   return (await response.json()).pair;
 }
 
-export async function lookupSpike(input, signal, request = getJSON, base = api, resolvePair = publicPair) {
-  const window = lookupWindow(input);
+export async function lookupSpike(input, signal, request = getJSON, base = api, resolvePair = publicPair, clock = Date.now) {
+  const window = lookupWindow(input, clock());
   const { minutes, event, baseline, interval, now, dexSlug } = window;
   let { mint, chartPool } = window;
   if (dexSlug) {
@@ -489,7 +489,7 @@ export async function lookupSpike(input, signal, request = getJSON, base = api, 
   if (pools.length < 2) throw new Error("Insufficient evidence: " + pools.length + " of " + listed.size +
     " sampled pools were comparable. " + exclusions.map(pool => pool.name + ": " + pool.reason).join("; ") + ". Try another candle or a wider interval.");
   return { id:"lookup", mint, chartPool, symbol, event, baseline, interval, pools, skipped, exclusions,
-    catalogCount:catalog.data.length, retrievedAt:new Date().toISOString() };
+    catalogCount:catalog.data.length, retrievedAt:new Date(clock()).toISOString() };
 }
 
 export const defaultRule = { side: "up", threshold: 5 };
