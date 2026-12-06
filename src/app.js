@@ -4,7 +4,6 @@ const colors = ["#e2ff27", "#c295fa", "#f4ece5"];
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
 const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
-const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
 const pct = n => (n >= 0 ? "+" : "") + n.toFixed(n !== 0 && Math.abs(n) < 0.01 ? 4 : 2) + "%";
 const move = (p, bar) => changePct(bar[report.priceIndex], p.base);
 function link(text, href) {
@@ -222,7 +221,7 @@ function renderComparison(example, analysis) {
   byId("compare-original").href = replayHash(saved, previous);
 }
 function renderPoolMoves(extreme) {
-  byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";
+  byId("moves-caption").textContent = "Spot prices by pool · event candle " + extreme + " in USD · move vs. previous close";
   const maxMagnitude = Math.max(...report.rows.map(row => Math.abs(row.change)));
   byId("pool-moves").replaceChildren(...report.rows.map((row, i) => {
     const item = el("li", "");
@@ -232,7 +231,9 @@ function renderPoolMoves(extreme) {
     bar.style.width = (maxMagnitude ? 50 * Math.abs(row.change) / maxMagnitude : 0) + "%";
     item.style.setProperty("--pool-color", pools[i].color);
     track.append(bar);
-    item.append(el("span", row.name), track, el("strong", pct(row.change)));
+    item.append(el("span", row.name, "pool-name"), el("b", formatSpotPrice(row.extreme), "spot-price"),
+      el("strong", pct(row.change)), track, el("small", "Close " + formatSpotPrice(row.close)),
+      el("small", "Volume " + dollars.format(row.volume)));
     return item;
   }));
 }
@@ -256,8 +257,9 @@ function inspect(position, refresh = false) {
     const change = bar ? move(p, bar) : null;
     const close = bar ? changePct(bar[4], p.base) : null;
     const marked = price => bar && meetsLevel(price, p.base, report.side, report.threshold) ? "hit" : "";
-    row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[report.priceIndex]) : "No observation"),
-      el("td", bar ? pct(change) : "—",marked(bar?.[report.priceIndex])), el("td", bar ? pct(close) : "—",marked(bar?.[4])), el("td", bar ? dollars.format(bar[5]) : "—"), source);
+    row.append(name, el("td", formatSpotPrice(p.base)), el("td", bar ? formatSpotPrice(bar[report.priceIndex]) : "No observation"),
+      el("td", bar ? pct(change) : "—",marked(bar?.[report.priceIndex])), el("td", bar ? formatSpotPrice(bar[4]) : "—"),
+      el("td", bar ? pct(close) : "—",marked(bar?.[4])), el("td", bar ? dollars.format(bar[5]) : "—"), source);
     return row;
   }));
   drawChart();
@@ -484,7 +486,9 @@ byId("copy").addEventListener("click", async () => {
     lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
   }
   for (const row of report.rows) {
-    lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
+    lines.push(row.name + " · spot " + (report.side === "down" ? "low " : "high ") + formatSpotPrice(row.extreme) +
+      " (" + pct(row.change) + ") · close " + formatSpotPrice(row.close) + " (" + pct(row.closeChange) + ") · " +
+      dollars.format(row.volume) + " candle volume", row.source);
   }
   for (const x of current.exclusions || []) lines.push("Excluded: " + x.name + " · " + x.reason);
   lines.push("Solana mint " + current.mint, byId("share-link").href, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");

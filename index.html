@@ -106,10 +106,14 @@ html { scrollbar-gutter:stable }
 .volume-share strong { font:900 clamp(30px,4vw,48px)/1 var(--heavy); letter-spacing:-.05em }
 .volume-share small { display:block; font:13px/1.5 var(--mono) }
 .moves figcaption { color:var(--muted); font:13px/1.35 var(--mono) }
-.moves ul { list-style:none; margin:10px 0 0; padding:0 }
-.moves li { display:grid; grid-template-columns:minmax(62px,1fr) minmax(50px,3fr) minmax(8ch,auto); align-items:center; gap:12px; font:14px/1.6 var(--mono) }
-.moves li > span:first-child { overflow-wrap:anywhere }
+.moves ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:14px; list-style:none; margin:12px 0 0; padding:0 }
+.moves li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px 8px; border-top:2px solid var(--pool-color); padding-top:8px; font:14px/1.45 var(--mono) }
+.moves .pool-name, .moves small, .moves .move-track { grid-column:1/-1 }
+.moves .pool-name, .moves .spot-price { overflow-wrap:anywhere }
+.moves .spot-price { font-size:clamp(17px,2vw,24px); letter-spacing:-.04em }
 .moves strong { color:var(--pool-color); text-align:right }
+.moves small { font-size:12px }
+.moves .move-track { margin:5px 0 7px }
 .move-track { position:relative; height:5px; background:#39363b }
 .move-track::before { content:""; position:absolute; left:50%; top:-3px; height:11px; border-left:1px solid #878289 }
 .move-track i { position:absolute; top:0; bottom:0; background:var(--pool-color) }
@@ -195,9 +199,8 @@ footer { justify-content:space-between; font-size:14px; color:var(--muted) }
  .count strong { font-size:28px }.closing-count { margin:0 }
  .controls { gap:8px }.time { min-width:78px }#chart { height:195px }
  .mast-strip { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:8px }.pitch em { display:block }.deck { font-size:14px }
- .signal { height:56px }.moves { margin-top:14px }.moves li { grid-template-columns:1fr auto; gap:1px 8px; margin-top:9px; font-size:12px }
+ .signal { height:56px }.moves { margin-top:14px }
  .volume-share { margin-top:14px }
- .moves strong { grid-column:2; grid-row:auto }.move-track { grid-column:1/-1; grid-row:2; margin-block:3px }
 }
 
 .field-notes { display:flex; flex-wrap:wrap; gap:.65rem 2rem; margin-block:1.1rem }
@@ -353,7 +356,7 @@ const wickMotion = (() => {
       <p id="follow-rule"></p>
       <div id="follow-closes" role="group" aria-label="Inspect a closing interval"></div>
     </section>
-    <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
+    <section class="evidence" aria-labelledby="obs"><div class="section-head"><h2 id="obs">Pool evidence</h2><span id="table-time"></span></div><div class="scroll"><table><thead><tr><th>Pool</th><th>Baseline close</th><th id="extreme-title">Interval high</th><th>Extreme move</th><th>Close (USD)</th><th>Close move</th><th>Volume</th><th>Source</th></tr></thead><tbody id="pool-rows"></tbody></table></div></section>
     <div class="export"><a id="share-link" href="#isolated">Replay link</a><button type="button" id="copy-link">Copy replay link</button><button type="button" id="csv">Download evidence (.csv)</button><button type="button" id="card">Save spike card (.png)</button><button type="button" id="copy">Copy findings &amp; sources</button><output id="feedback" aria-live="polite"></output></div>
     <p id="csv-reference" hidden>Share this <a id="csv-verify-link">verification link</a> with the original CSV.</p>
     <details><summary>Provenance, method &amp; source files</summary><div class="method"><p id="method"></p><p id="mint"></p><ul id="sources"></ul><p>CSV digest · <code id="digest-value"></code></p><p>Source responses document the prices. A matching digest confirms the exported bytes. The WINSTON 20:32 and USELESS fixtures also have signed publisher receipts. <a href="verify.html">Verify a CSV</a></p></div></details>
@@ -506,6 +509,8 @@ export async function lookupSpike(input, signal, request = getJSON, base = api, 
 export const defaultRule = { side: "up", threshold: 5 };
 export const thresholds = [1, 3, 5, 10];
 export const changePct = (value, baseline) => 100 * ((value - baseline) / baseline);
+const spotUSD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumSignificantDigits:6});
+export const formatSpotPrice = value => spotUSD.format(value);
 
 const shareFormat = new Intl.NumberFormat("en-US", {style:"percent", maximumFractionDigits:2});
 export function volumeShareText(volume) {
@@ -682,16 +687,22 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example), r
   ctx.scale(1140 / ctx.measureText("WickCheck").width,1);
   ctx.fillStyle = acid; ctx.fillText("WickCheck",0,0);
   ctx.restore();
-  box(30,178,1140,337,paper);
-  text(example.symbol + "   /   " + report.movement.toUpperCase(),56,264,'900 62px Arial',ink,1080);
-  text(hits + " / " + report.rows.length + " comparable pools touched " + report.label,58,364,"italic 61px Arial",ink,1060);
+  box(30,173,1140,164,paper);
+  text(example.symbol + "   /   " + report.movement.toUpperCase(),52,238,'900 60px Arial',ink,1090);
+  text(hits + " / " + report.rows.length + " comparable pools touched " + report.label,54,284,"italic 40px Arial",ink,1090);
+  text(volumeShareText(report.volume) + " " + volumeShareCaption(report.label),54,318,"26px Arial",ink,1090);
+  const gap = 14, width = (1140 - (report.rows.length - 1) * gap) / report.rows.length;
+  const extreme = report.side === "down" ? "SPOT LOW" : "SPOT HIGH";
+  const volumeUSD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
   report.rows.forEach((row,i) => {
-    const x = 60 + 75*i;
-    box(x,410,58,58,ink);
-    box(x+5,415,48,48,row.touched ? (paper === acid ? violet : acid) : paper);
+    const x = 30 + (width + gap)*i;
+    const accent = [acid,violet,"#f0ece4"][i % 3];
+    box(x,358,width,4,accent);
+    text(row.name + "  /  " + extreme,x,398,"bold 25px Arial",accent,width);
+    text(formatSpotPrice(row.extreme),x,449,"bold 48px Arial","#f0ece4",width);
+    text("Close " + formatSpotPrice(row.close),x,482,"25px Arial","#f0ece4",width);
+    text("Volume " + volumeUSD.format(row.volume),x,514,"25px Arial","#f0ece4",width);
   });
-  text(volumeShareText(report.volume),322,446,"bold 54px Arial",ink,800);
-  text(volumeShareCaption(report.label),324,480,"28px Arial",ink,804);
   text(report.closing + "   /   " + report.held + " of " + report.rows.length + " at " + report.label + " or beyond",32,561,"italic bold 40px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana   /   Data: " + (example.provider || "GeckoTerminal by CoinGecko"),33,601,"24px Arial","#f0ece4",1120);
   const replay = replayURL.replace(/^https:\/\//, "");
@@ -742,7 +753,6 @@ const colors = ["#e2ff27", "#c295fa", "#f4ece5"];
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
 const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
-const price = n => "$" + new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(n);
 const pct = n => (n >= 0 ? "+" : "") + n.toFixed(n !== 0 && Math.abs(n) < 0.01 ? 4 : 2) + "%";
 const move = (p, bar) => changePct(bar[report.priceIndex], p.base);
 function link(text, href) {
@@ -960,7 +970,7 @@ function renderComparison(example, analysis) {
   byId("compare-original").href = replayHash(saved, previous);
 }
 function renderPoolMoves(extreme) {
-  byId("moves-caption").textContent = "Event candle " + extreme + " vs. previous close";
+  byId("moves-caption").textContent = "Spot prices by pool · event candle " + extreme + " in USD · move vs. previous close";
   const maxMagnitude = Math.max(...report.rows.map(row => Math.abs(row.change)));
   byId("pool-moves").replaceChildren(...report.rows.map((row, i) => {
     const item = el("li", "");
@@ -970,7 +980,9 @@ function renderPoolMoves(extreme) {
     bar.style.width = (maxMagnitude ? 50 * Math.abs(row.change) / maxMagnitude : 0) + "%";
     item.style.setProperty("--pool-color", pools[i].color);
     track.append(bar);
-    item.append(el("span", row.name), track, el("strong", pct(row.change)));
+    item.append(el("span", row.name, "pool-name"), el("b", formatSpotPrice(row.extreme), "spot-price"),
+      el("strong", pct(row.change)), track, el("small", "Close " + formatSpotPrice(row.close)),
+      el("small", "Volume " + dollars.format(row.volume)));
     return item;
   }));
 }
@@ -994,8 +1006,9 @@ function inspect(position, refresh = false) {
     const change = bar ? move(p, bar) : null;
     const close = bar ? changePct(bar[4], p.base) : null;
     const marked = price => bar && meetsLevel(price, p.base, report.side, report.threshold) ? "hit" : "";
-    row.append(name, el("td", price(p.base)), el("td", bar ? price(bar[report.priceIndex]) : "No observation"),
-      el("td", bar ? pct(change) : "—",marked(bar?.[report.priceIndex])), el("td", bar ? pct(close) : "—",marked(bar?.[4])), el("td", bar ? dollars.format(bar[5]) : "—"), source);
+    row.append(name, el("td", formatSpotPrice(p.base)), el("td", bar ? formatSpotPrice(bar[report.priceIndex]) : "No observation"),
+      el("td", bar ? pct(change) : "—",marked(bar?.[report.priceIndex])), el("td", bar ? formatSpotPrice(bar[4]) : "—"),
+      el("td", bar ? pct(close) : "—",marked(bar?.[4])), el("td", bar ? dollars.format(bar[5]) : "—"), source);
     return row;
   }));
   drawChart();
@@ -1222,7 +1235,9 @@ byId("copy").addEventListener("click", async () => {
     lines.push("Close " + utc(point.close) + " (+" + point.minutesAfter + " min): " + result + ".");
   }
   for (const row of report.rows) {
-    lines.push(row.name + " · extreme " + pct(row.change) + " · close " + pct(row.closeChange) + " · " + dollars.format(row.volume) + " candle volume", row.source);
+    lines.push(row.name + " · spot " + (report.side === "down" ? "low " : "high ") + formatSpotPrice(row.extreme) +
+      " (" + pct(row.change) + ") · close " + formatSpotPrice(row.close) + " (" + pct(row.closeChange) + ") · " +
+      dollars.format(row.volume) + " candle volume", row.source);
   }
   for (const x of current.exclusions || []) lines.push("Excluded: " + x.name + " · " + x.reason);
   lines.push("Solana mint " + current.mint, byId("share-link").href, "On-chain data provided by " + (current.provider || "GeckoTerminal") + ".");
