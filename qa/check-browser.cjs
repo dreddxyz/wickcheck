@@ -22,6 +22,38 @@ const assert = require("node:assert/strict");
         }
       }
     }
+    await page.goto(site + "#isolated");
+    await page.locator("#pool-moves li").first().waitFor();
+    const example = await page.locator("#cases").evaluate(node => JSON.parse(node.textContent).find(c => c.id === "isolated"));
+    const usd = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumSignificantDigits:6});
+    for (const [side, index] of [["up",2],["down",3]]) {
+      await page.locator("#side").selectOption(side);
+      const tiles = page.locator("#pool-moves li");
+      for (const [i,pool] of example.pools.entries()) {
+        const candle = pool.candles.find(row => row[0] === example.event);
+        assert.equal(await tiles.nth(i).locator(".spot-price").textContent(),usd.format(candle[index]));
+        assert.equal(await tiles.nth(i).locator("small").first().textContent(),"Close " + usd.format(candle[4]));
+        assert.equal(await page.locator("#pool-rows tr").nth(i).locator("td").nth(4).textContent(),usd.format(candle[4]));
+      }
+    }
+    await page.evaluate(() => {
+      window.cardText = [];
+      const original = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(value,...args) {
+        if (this.canvas.width === 1200 && this.canvas.height === 675) window.cardText.push(value);
+        return original.call(this,value,...args);
+      };
+    });
+    const download = page.waitForEvent("download");
+    await page.locator("#card").click();
+    assert.equal(await (await download).failure(),null);
+    const cardText = await page.evaluate(() => window.cardText);
+    for (const pool of example.pools) {
+      const candle = pool.candles.find(row => row[0] === example.event);
+      assert.ok(cardText.includes(pool.name + "  /  SPOT LOW"));
+      assert.ok(cardText.includes(usd.format(candle[3])));
+      assert.ok(cardText.includes("Close " + usd.format(candle[4])));
+    }
     await page.goto(site + "#search");
     await page.goto(new URL("verify.html",site).href);
     for (const [id,expected] of [["original","Exact match"],["edited","File differs"]]) {
