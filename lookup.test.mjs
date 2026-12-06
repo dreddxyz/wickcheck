@@ -91,6 +91,17 @@ test("invalid mint and incomplete or invalid date are rejected before network ac
   await assert.rejects(lookupSpike({...input, time:"2099-01-01T12:01"}, undefined, offline), /completed UTC/);
 });
 
+test("wrong-network charts identify the network before any provider request", async () => {
+  const offline = () => assert.fail("Unexpected provider request");
+  for (const [network, link] of [
+    ["base", "https://www.geckoterminal.com/base/pools/0x" + "ab".repeat(32)],
+    ["ethereum", "https://dexscreener.com/ethereum/0x" + "12".repeat(20) + "?ref=share"]
+  ]) {
+    await assert.rejects(lookupSpike({...input, mint:link}, undefined, offline, undefined, offline),
+      {message: "This pool is on " + network + ". WickCheck checks Solana pools. Copy a pool link from the Solana network or paste a Solana token mint."});
+  }
+});
+
 test("the pasted chart stays in the sample even when it is absent from the current catalog", async () => {
   const anchor = catalog.data[2];
   const address = anchor.attributes.address;

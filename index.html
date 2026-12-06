@@ -397,10 +397,18 @@ export function lookupWindow({ mint, time, minutes }, nowMs = Date.now()) {
     try { url = new URL(mint); } catch { /* Handled by the input error below. */ }
     if (url?.protocol === "https:" && !url.username && !url.password && !url.port) {
       const path = url.pathname.replace(/\/$/, "");
-      if (["dexscreener.com", "www.dexscreener.com"].includes(url.hostname))
-        dexSlug = /^\/solana\/([1-9A-Za-z]{32,44})$/.exec(path)?.[1]?.toLowerCase();
-      if (["geckoterminal.com", "www.geckoterminal.com"].includes(url.hostname))
-        chartPool = /^\/solana\/pools\/([^/]+)$/.exec(path)?.[1];
+      let chart;
+      if (["dexscreener.com", "www.dexscreener.com"].includes(url.hostname)) {
+        chart = /^\/([a-z0-9-]+)\/([a-zA-Z0-9]+)$/.exec(path);
+        if (chart?.[1] === "solana" && /^[1-9A-Za-z]{32,44}$/.test(chart[2]))
+          dexSlug = chart[2].toLowerCase();
+      }
+      if (["geckoterminal.com", "www.geckoterminal.com"].includes(url.hostname)) {
+        chart = /^\/([a-z0-9-]+)\/pools\/([^/]+)$/.exec(path);
+        if (chart?.[1] === "solana") chartPool = chart[2];
+      }
+      if (chart && chart[1] !== "solana" && (isAddress(chart[2]) || /^0x[0-9a-f]{40,64}$/i.test(chart[2])))
+        throw new Error("This pool is on " + chart[1] + ". WickCheck checks Solana pools. Copy a pool link from the Solana network or paste a Solana token mint.");
     }
     if (!dexSlug && !isAddress(chartPool || "")) throw new Error("Enter a Solana token mint address or a Solana pool chart URL from DEX Screener or GeckoTerminal.");
     mint = "";
