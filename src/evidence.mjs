@@ -1,6 +1,8 @@
 export const defaultRule = { side: "up", threshold: 5 };
 export const thresholds = [1, 3, 5, 10];
 export const changePct = (value, baseline) => 100 * ((value - baseline) / baseline);
+const spotUSD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumSignificantDigits:6});
+export const formatSpotPrice = value => spotUSD.format(value);
 
 const shareFormat = new Intl.NumberFormat("en-US", {style:"percent", maximumFractionDigits:2});
 export function volumeShareText(volume) {

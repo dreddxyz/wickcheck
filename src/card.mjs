@@ -1,4 +1,4 @@
-import { analyzeEvent, volumeShareCaption, volumeShareText } from "./evidence.mjs";
+import { analyzeEvent, formatSpotPrice, volumeShareCaption, volumeShareText } from "./evidence.mjs";
 
 export function paintSpikeCard(sheet, example, report = analyzeEvent(example), replayURL = "") {
   const ink = "#181618", acid = "#e2ff27", violet = "#c298f1";
@@ -18,16 +18,22 @@ export function paintSpikeCard(sheet, example, report = analyzeEvent(example), r
   ctx.scale(1140 / ctx.measureText("WickCheck").width,1);
   ctx.fillStyle = acid; ctx.fillText("WickCheck",0,0);
   ctx.restore();
-  box(30,178,1140,337,paper);
-  text(example.symbol + "   /   " + report.movement.toUpperCase(),56,264,'900 62px Arial',ink,1080);
-  text(hits + " / " + report.rows.length + " comparable pools touched " + report.label,58,364,"italic 61px Arial",ink,1060);
+  box(30,173,1140,164,paper);
+  text(example.symbol + "   /   " + report.movement.toUpperCase(),52,238,'900 60px Arial',ink,1090);
+  text(hits + " / " + report.rows.length + " comparable pools touched " + report.label,54,284,"italic 40px Arial",ink,1090);
+  text(volumeShareText(report.volume) + " " + volumeShareCaption(report.label),54,318,"26px Arial",ink,1090);
+  const gap = 14, width = (1140 - (report.rows.length - 1) * gap) / report.rows.length;
+  const extreme = report.side === "down" ? "SPOT LOW" : "SPOT HIGH";
+  const volumeUSD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
   report.rows.forEach((row,i) => {
-    const x = 60 + 75*i;
-    box(x,410,58,58,ink);
-    box(x+5,415,48,48,row.touched ? (paper === acid ? violet : acid) : paper);
+    const x = 30 + (width + gap)*i;
+    const accent = [acid,violet,"#f0ece4"][i % 3];
+    box(x,358,width,4,accent);
+    text(row.name + "  /  " + extreme,x,398,"bold 25px Arial",accent,width);
+    text(formatSpotPrice(row.extreme),x,449,"bold 48px Arial","#f0ece4",width);
+    text("Close " + formatSpotPrice(row.close),x,482,"25px Arial","#f0ece4",width);
+    text("Volume " + volumeUSD.format(row.volume),x,514,"25px Arial","#f0ece4",width);
   });
-  text(volumeShareText(report.volume),322,446,"bold 54px Arial",ink,800);
-  text(volumeShareCaption(report.label),324,480,"28px Arial",ink,804);
   text(report.closing + "   /   " + report.held + " of " + report.rows.length + " at " + report.label + " or beyond",32,561,"italic bold 40px Arial",acid,1130);
   text(utc + "   /   " + example.interval/60 + " min   /   Solana   /   Data: " + (example.provider || "GeckoTerminal by CoinGecko"),33,601,"24px Arial","#f0ece4",1120);
   const replay = replayURL.replace(/^https:\/\//, "");
